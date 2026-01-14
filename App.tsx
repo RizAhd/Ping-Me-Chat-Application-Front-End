@@ -55,7 +55,7 @@ function ChatApp() {
         <UserRegistrationProvider>
           <NavigationContainer>
             <Stack.Navigator
-              initialRouteName="SplashScreen"
+            
               screenOptions={{
                 animation: "fade",
               }}

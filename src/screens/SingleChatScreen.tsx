@@ -1,5 +1,4 @@
 import {
-  NativeStackNavigationProp,
   NativeStackScreenProps,
 } from "@react-navigation/native-stack";
 import {
@@ -13,29 +12,22 @@ import {
   TouchableOpacity,
   View,
   StyleSheet,
-  Keyboard,
-  Animated,
-  Dimensions,
   ActivityIndicator,
+  RefreshControl,
+  Dimensions,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { RootStack } from "../../App";
-import { useNavigation, useRoute } from "@react-navigation/native";
 import { useLayoutEffect, useState, useEffect, useRef } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { useSingleChat } from "../socket/UseSingleChat";
 import { Chat } from "../socket/chat";
 import { formatChatTime } from "../util/DateFormatter";
 import { useSendChat } from "../socket/UseSendChat";
-import { useWebSocket } from "../socket/WebSocketProvider";
-import { SafeAreaView } from "react-native-safe-area-context";
 
-type SingleChatScreenProps = NativeStackScreenProps<
-  RootStack,
-  "SingleChatScreen"
->;
+type SingleChatScreenProps = NativeStackScreenProps<RootStack, "SingleChatScreen">;
 
-const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
-const isSmallScreen = SCREEN_WIDTH < 375;
+const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 export default function SingleChatScreen({
   route,
@@ -43,61 +35,18 @@ export default function SingleChatScreen({
 }: SingleChatScreenProps) {
   const { chatId, friendName, lastSeenTime, profileImage } = route.params;
   const singleChat = useSingleChat(chatId);
-  const messages = singleChat.messages;
+  const messages = singleChat.messages || [];
   const friend = singleChat.friend;
   const sendMessage = useSendChat();
-  const { isConnected } = useWebSocket();
-  
+
   const [input, setInput] = useState("");
-  const [keyboardHeight, setKeyboardHeight] = useState(0);
-  const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [isSending, setIsSending] = useState(false);
+
   const flatListRef = useRef<FlatList>(null);
-  const inputAnim = useRef(new Animated.Value(0)).current;
+  const textInputRef = useRef<TextInput>(null);
 
   useEffect(() => {
-    console.log("💬 SingleChatScreen mounted for chatId:", chatId);
-    console.log("📨 Messages count:", messages.length);
-    console.log("👤 Friend data:", friend);
-    console.log("🔌 WebSocket connected:", isConnected);
-
-    const keyboardDidShowListener = Keyboard.addListener(
-      Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow',
-      (e) => {
-        setKeyboardHeight(e.endCoordinates.height);
-        setIsKeyboardVisible(true);
-        Animated.timing(inputAnim, {
-          toValue: 1,
-          duration: Platform.OS === 'ios' ? 250 : 100,
-          useNativeDriver: false,
-        }).start();
-        
-        setTimeout(() => {
-          flatListRef.current?.scrollToOffset({ offset: 0, animated: true });
-        }, 100);
-      }
-    );
-
-    const keyboardDidHideListener = Keyboard.addListener(
-      Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide',
-      () => {
-        setIsKeyboardVisible(false);
-        Animated.timing(inputAnim, {
-          toValue: 0,
-          duration: Platform.OS === 'ios' ? 250 : 100,
-          useNativeDriver: false,
-        }).start();
-      }
-    );
-
-    return () => {
-      keyboardDidShowListener.remove();
-      keyboardDidHideListener.remove();
-    };
-  }, []);
-
-  useEffect(() => {
-    // Scroll to bottom when new messages arrive
     if (messages.length > 0) {
       setTimeout(() => {
         flatListRef.current?.scrollToOffset({ offset: 0, animated: true });
@@ -106,52 +55,28 @@ export default function SingleChatScreen({
   }, [messages.length]);
 
   useLayoutEffect(() => {
-    const headerTitle = () => {
-      if (!friend) {
-        return (
-          <View style={styles.headerCenter}>
-            <Text style={styles.friendName} numberOfLines={1}>
-              {friendName}
-            </Text>
-            <Text style={styles.statusText}>
-              Loading...
-            </Text>
-          </View>
-        );
-      }
-
-      const isOnline = friend.status === "ONLINE";
-      const lastSeen = friend.updatedAt ? formatChatTime(friend.updatedAt) : lastSeenTime;
-
-      return (
-        <View style={styles.headerCenter}>
-          <Text style={styles.friendName} numberOfLines={1}>
-            {friend.firstName} {friend.lastName}
-          </Text>
-          <View style={styles.statusRow}>
-            {isOnline ? (
-              <View style={styles.onlineStatus}>
-                <View style={styles.onlinePulse} />
-                <Text style={styles.onlineText}>Online</Text>
-              </View>
-            ) : (
-              <View style={styles.offlineStatus}>
-                <Ionicons name="time-outline" size={12} color="#64748b" />
-                <Text style={styles.lastSeenText}>
-                  Last seen {lastSeen}
-                </Text>
-              </View>
-            )}
-          </View>
-        </View>
-      );
-    };
-
     navigation.setOptions({
       title: "",
-      headerTitle: headerTitle,
+      headerTitle: () => (
+        <View style={styles.headerCenter}>
+          <Image 
+            source={{ uri: profileImage || 'https://via.placeholder.com/40' }} 
+            style={styles.headerProfileImage} 
+          />
+          <View style={styles.headerInfo}>
+            <Text style={styles.friendName} numberOfLines={1}>
+              {friend ? `${friend.firstName} ${friend.lastName}` : friendName}
+            </Text>
+            <Text style={styles.lastSeenText} numberOfLines={1}>
+              {friend?.status === "ONLINE"
+                ? "Online"
+                : `Last seen ${formatChatTime(friend?.updatedAt ?? lastSeenTime)}`}
+            </Text>
+          </View>
+        </View>
+      ),
       headerLeft: () => (
-        <TouchableOpacity
+        <TouchableOpacity 
           style={styles.backButton}
           onPress={() => navigation.goBack()}
           hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}
@@ -171,11 +96,40 @@ export default function SingleChatScreen({
       ),
       headerStyle: {
         backgroundColor: '#ffffff',
-   
       
       },
     });
-  }, [navigation, friend, lastSeenTime]);
+  }, [navigation, friend, lastSeenTime, profileImage, friendName]);
+
+  const handleRefresh = async () => {
+    setIsRefreshing(true);
+    setTimeout(() => {
+      setIsRefreshing(false);
+    }, 1000);
+  };
+
+  const handleSendChat = async () => {
+    if (!input.trim() || isSending) return;
+    
+    setIsSending(true);
+    const messageToSend = input.trim();
+    setInput("");
+    
+    try {
+      await sendMessage(chatId, messageToSend);
+      
+      setTimeout(() => {
+        if (flatListRef.current && messages.length > 0) {
+          flatListRef.current.scrollToOffset({ offset: 0, animated: true });
+        }
+      }, 100);
+    } catch (error) {
+      console.error('Error sending message:', error);
+      setInput(messageToSend);
+    } finally {
+      setIsSending(false);
+    }
+  };
 
   const getStatusIcon = (status: string) => {
     switch (status) {
@@ -191,11 +145,12 @@ export default function SingleChatScreen({
   };
 
   const renderItem = ({ item, index }: { item: Chat; index: number }) => {
-    const isMe = item.from?.id !== chatId;
-    const showTimeSeparator = index === 0 || 
-      new Date(item.createdAt).getDate() !== new Date(messages[index - 1]?.createdAt).getDate();
+    const isMe = item.from.id !== chatId;
+    const showTimeSeparator = index === messages.length - 1 || 
+      new Date(item.createdAt).toDateString() !== 
+      new Date(messages[index + 1]?.createdAt).toDateString();
     
-    const statusIcon = getStatusIcon(item.status || "SENT");
+    const statusIcon = getStatusIcon(item.status);
 
     return (
       <View>
@@ -203,10 +158,9 @@ export default function SingleChatScreen({
           <View style={styles.timeSeparator}>
             <Text style={styles.timeSeparatorText}>
               {new Date(item.createdAt).toLocaleDateString('en-US', {
-                weekday: 'long',
-                year: 'numeric',
-                month: 'long',
-                day: 'numeric'
+                month: 'short',
+                day: 'numeric',
+                year: 'numeric'
               })}
             </Text>
           </View>
@@ -215,46 +169,39 @@ export default function SingleChatScreen({
           styles.messageContainer,
           isMe ? styles.myMessageContainer : styles.theirMessageContainer,
         ]}>
-          <View style={styles.messageContent}>
-            {!isMe && profileImage && (
-              <Image
-                source={{ uri: profileImage }}
-                style={styles.senderAvatar}
-              />
-            )}
-            <View style={[
-              styles.messageBubble,
-              isMe ? styles.myMessageBubble : styles.theirMessageBubble
-            ]}>
-              {!isMe && item.from && (
-                <Text style={styles.senderName}>
-                  {item.from.firstName}
-                </Text>
-              )}
-              <Text style={[
-                styles.messageText,
-                isMe ? styles.myMessageText : styles.theirMessageText,
-              ]}>
-                {item.message}
+          {!isMe && (
+            <Image
+              source={{ uri: profileImage || 'https://via.placeholder.com/32' }}
+              style={styles.senderAvatar}
+            />
+          )}
+          <View style={[
+            styles.messageBubble,
+            isMe ? styles.myBubble : styles.theirBubble,
+          ]}>
+            {!isMe && (
+              <Text style={styles.senderName}>
+                {item.from.firstName}
               </Text>
-              <View style={styles.messageFooter}>
-                <Text style={[
-                  styles.messageTime,
-                  isMe ? styles.myMessageTime : styles.theirMessageTime,
-                ]}>
-                  {formatChatTime(item.createdAt)}
-                </Text>
-                {isMe && (
-                  <View style={styles.statusContainer}>
-                    <Ionicons
-                      name={statusIcon.name as any}
-                      size={14}
-                      color={statusIcon.color}
-                      style={styles.statusIcon}
-                    />
-                  </View>
-                )}
-              </View>
+            )}
+            <Text style={isMe ? styles.myText : styles.theirText}>
+              {item.message}
+            </Text>
+            <View style={styles.messageFooter}>
+              <Text style={[
+                styles.timeText,
+                isMe ? styles.myTimeText : styles.theirTimeText,
+              ]}>
+                {formatChatTime(item.createdAt)}
+              </Text>
+              {isMe && (
+                <Ionicons
+                  name={statusIcon.name as any}
+                  size={12}
+                  color={statusIcon.color}
+                  style={styles.statusIcon}
+                />
+              )}
             </View>
           </View>
         </View>
@@ -262,136 +209,102 @@ export default function SingleChatScreen({
     );
   };
 
-  const handleSendChat = async () => {
-    if (!input.trim() || isSending || !isConnected) return;
-    
-    console.log("📤 Sending message to", chatId, ":", input);
-    setIsSending(true);
-    
-    try {
-      sendMessage(chatId, input);
-      setInput("");
-      
-      // Scroll to bottom
-      setTimeout(() => {
-        flatListRef.current?.scrollToOffset({ offset: 0, animated: true });
-      }, 100);
-      
-    } catch (error) {
-      console.error("❌ Failed to send message:", error);
-    } finally {
-      setIsSending(false);
-    }
-  };
-
-  const inputContainerAnimatedStyle = {
-    transform: [{
-      translateY: inputAnim.interpolate({
-        inputRange: [0, 1],
-        outputRange: [0, -keyboardHeight + (Platform.OS === 'ios' ? 0 : 0)],
-      }),
-    }],
-  };
+  const renderEmptyComponent = () => (
+    <View style={styles.emptyContainer}>
+      <View style={styles.emptyContent}>
+        <Ionicons name="chatbubble-outline" size={60} color="#dbeafe" />
+        <Text style={styles.emptyTitle}>No messages yet</Text>
+        <Text style={styles.emptySubtitle}>
+          Start the conversation with {friendName}
+        </Text>
+      </View>
+    </View>
+  );
 
   return (
     <SafeAreaView style={styles.container} edges={["right", "bottom", "left"]}>
       <StatusBar barStyle="dark-content" backgroundColor="#ffffff" />
       
-      <View style={styles.messagesContainer}>
-        {messages.length === 0 ? (
-          <View style={styles.emptyState}>
-            <Ionicons name="chatbubble-outline" size={64} color="#cbd5e1" />
-            <Text style={styles.emptyStateTitle}>No messages yet</Text>
-            <Text style={styles.emptyStateText}>
-              Send a message to start the conversation
-            </Text>
-          </View>
-        ) : (
-          <FlatList
-            ref={flatListRef}
-            data={messages}
-            renderItem={renderItem}
-            style={styles.messagesList}
-            inverted
-            keyExtractor={(item, index) => `${item.id}_${index}_${item.status}`}
-            contentContainerStyle={[
-              styles.messagesContent,
-              isKeyboardVisible && styles.messagesContentWithKeyboard,
-            ]}
-            showsVerticalScrollIndicator={false}
-            keyboardDismissMode="interactive"
-            keyboardShouldPersistTaps="handled"
-            onContentSizeChange={() => {
-              if (messages.length > 0) {
-                flatListRef.current?.scrollToOffset({ offset: 0, animated: false });
-              }
-            }}
+      <FlatList
+        ref={flatListRef}
+        data={messages}
+        renderItem={renderItem}
+        inverted={messages.length > 0}
+        keyExtractor={(item) => `${item.id}_${item.createdAt}`}
+        contentContainerStyle={[
+          styles.messagesContent,
+          messages.length === 0 && styles.emptyMessagesContent
+        ]}
+        showsVerticalScrollIndicator={false}
+        keyboardDismissMode="interactive"
+        keyboardShouldPersistTaps="handled"
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefreshing}
+            onRefresh={handleRefresh}
+            colors={['#2563eb']}
+            tintColor="#2563eb"
           />
-        )}
-      </View>
+        }
+        ListEmptyComponent={renderEmptyComponent}
+        ListFooterComponent={messages.length > 0 ? <View style={{ height: 20 }} /> : null}
+        onContentSizeChange={() => {
+          if (messages.length > 0) {
+            flatListRef.current?.scrollToOffset({ offset: 0, animated: false });
+          }
+        }}
+        removeClippedSubviews={true}
+        maxToRenderPerBatch={10}
+        windowSize={10}
+        initialNumToRender={20}
+      />
 
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        keyboardVerticalOffset={Platform.OS === "ios" ? 90 : 0}
       >
-        <Animated.View style={[
-          styles.inputContainer, 
-          inputContainerAnimatedStyle,
-        ]}>
-          <View style={styles.inputWrapper}>
-            <TouchableOpacity style={styles.attachmentButton}>
-              <Ionicons name="add" size={24} color="#64748b" />
-            </TouchableOpacity>
-            
-            <TextInput
-              value={input}
-              onChangeText={setInput}
-              multiline
-              placeholder="Type a message..."
-              placeholderTextColor="#94a3b8"
-              style={styles.textInput}
-              onFocus={() => {
-                setTimeout(() => {
-                  flatListRef.current?.scrollToOffset({ offset: 0, animated: true });
-                }, 100);
-              }}
-              editable={!isSending && isConnected}
-            />
-            
-            <TouchableOpacity style={styles.emojiButton}>
-              <Ionicons name="happy" size={22} color="#64748b" />
-            </TouchableOpacity>
-            
-            <TouchableOpacity
-              style={[
-                styles.sendButton,
-                input.trim() && styles.sendButtonActive,
-                (isSending || !isConnected) && styles.sendButtonDisabled,
-              ]}
-              onPress={handleSendChat}
-              disabled={!input.trim() || isSending || !isConnected}
-            >
-              {isSending ? (
-                <ActivityIndicator size="small" color="white" />
-              ) : (
-                <Ionicons 
-                  name="send" 
-                  size={18} 
-                  color={input.trim() ? "white" : "#94a3b8"} 
-                />
-              )}
-            </TouchableOpacity>
-          </View>
+        <View style={styles.inputContainer}>
+          <TouchableOpacity 
+            style={styles.attachmentButton}
+            onPress={() => console.log('Attachment pressed')}
+          >
+            <Ionicons name="add" size={24} color="#64748b" />
+          </TouchableOpacity>
           
-          {!isConnected && (
-            <View style={styles.connectionWarning}>
-              <Ionicons name="wifi-outline" size={14} color="#ef4444" />
-              <Text style={styles.connectionWarningText}>
-                Connecting...
-              </Text>
-            </View>
-          )}
-        </Animated.View>
+          <TextInput
+            ref={textInputRef}
+            value={input}
+            onChangeText={setInput}
+            placeholder="Type a message..."
+            placeholderTextColor="#94a3b8"
+            style={styles.textInput}
+            multiline
+            maxLength={1000}
+            returnKeyType="default"
+            blurOnSubmit={false}
+            editable={!isSending}
+          />
+          
+          <TouchableOpacity
+            style={[
+              styles.sendButton,
+              input.trim() ? styles.sendButtonActive : styles.sendButtonInactive,
+              isSending && styles.sendButtonDisabled,
+            ]}
+            onPress={handleSendChat}
+            disabled={!input.trim() || isSending}
+          >
+            {isSending ? (
+              <ActivityIndicator size="small" color="white" />
+            ) : (
+              <Ionicons 
+                name="send" 
+                size={18} 
+                color={input.trim() ? "white" : "#94a3b8"} 
+              />
+            )}
+          </TouchableOpacity>
+        </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -402,169 +315,167 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#f8fafc',
   },
-  messagesContainer: {
-    flex: 1,
-  },
-  
+
   // Header Styles
   headerCenter: {
+    flexDirection: 'row',
+    alignItems: 'center',
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginHorizontal: 20,
+    maxWidth: SCREEN_WIDTH * 0.65,
   },
-  friendName: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#0f172a',
-    textAlign: 'center',
-    marginBottom: 4,
-    letterSpacing: -0.2,
-  },
-  statusRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  onlineStatus: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: '#f0f9ff',
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#bfdbfe',
-  },
-  onlinePulse: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#10b981',
-  },
-  onlineText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#059669',
-  },
-  offlineStatus: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: '#f8fafc',
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: 12,
-    borderWidth: 1,
+  headerProfileImage: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    marginRight: 12,
+    borderWidth: 2,
     borderColor: '#e2e8f0',
   },
-  lastSeenText: {
-    fontSize: 13,
-    fontWeight: '500',
-    color: '#475569',
+  headerInfo: {
+    flex: 1,
   },
-  statusText: {
-    fontSize: 13,
+  friendName: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#1e293b',
+    marginBottom: 2,
+  },
+  lastSeenText: {
+    fontSize: 12,
     color: '#64748b',
+    fontWeight: '400',
   },
   backButton: {
     padding: 8,
-    marginLeft: 8,
+    marginLeft: 4,
   },
   headerRight: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    marginRight: 12,
+    gap: 8,
+    marginRight: 8,
   },
   headerActionButton: {
-    padding: 8,
+    width: 40,
+    height: 40,
     borderRadius: 20,
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#f1f5f9',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
 
-  // Messages
-  messagesList: {
-    flex: 1,
-    paddingHorizontal: 16,
-  },
+  // Messages List
   messagesContent: {
+    paddingHorizontal: 16,
+    paddingTop: 16,
     paddingBottom: 16,
-    paddingTop: 8,
+    flexGrow: 1,
   },
-  messagesContentWithKeyboard: {
-    paddingBottom: 120,
+  emptyMessagesContent: {
+    flexGrow: 1,
+    justifyContent: 'center',
   },
+  emptyContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 40,
+  },
+  emptyContent: {
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  emptyTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#4b5563',
+    marginTop: 16,
+    marginBottom: 8,
+  },
+  emptySubtitle: {
+    fontSize: 14,
+    color: '#9ca3af',
+    textAlign: 'center',
+    paddingHorizontal: 40,
+  },
+
+  // Time Separator
   timeSeparator: {
     alignItems: 'center',
-    marginVertical: 20,
+    marginVertical: 16,
   },
   timeSeparatorText: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '600',
     color: '#64748b',
     backgroundColor: '#f1f5f9',
     paddingHorizontal: 16,
     paddingVertical: 6,
     borderRadius: 12,
+    overflow: 'hidden',
   },
+
+  // Message Item
   messageContainer: {
+    flexDirection: 'row',
     marginVertical: 4,
+    maxWidth: '100%',
   },
   myMessageContainer: {
-    alignItems: 'flex-end',
+    justifyContent: 'flex-end',
   },
   theirMessageContainer: {
-    alignItems: 'flex-start',
-  },
-  messageContent: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    maxWidth: '85%',
+    justifyContent: 'flex-start',
   },
   senderAvatar: {
     width: 32,
     height: 32,
     borderRadius: 16,
     marginRight: 8,
+    alignSelf: 'flex-end',
+    marginBottom: 4,
+    borderWidth: 1.5,
+    borderColor: '#e2e8f0',
   },
   messageBubble: {
-    maxWidth: '100%',
+    maxWidth: '75%',
     borderRadius: 18,
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingVertical: 10,
+    paddingBottom: 6,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
+    shadowOpacity: 0.05,
     shadowRadius: 2,
-    elevation: 2,
+    elevation: 1,
   },
-  myMessageBubble: {
+  myBubble: {
     backgroundColor: '#2563eb',
-    marginLeft: 'auto',
+    borderBottomRightRadius: 4,
   },
-  theirMessageBubble: {
+  theirBubble: {
     backgroundColor: '#ffffff',
+    borderBottomLeftRadius: 4,
     borderWidth: 1,
     borderColor: '#e2e8f0',
   },
   senderName: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '600',
     color: '#2563eb',
     marginBottom: 4,
   },
-  messageText: {
-    fontSize: 16,
-    lineHeight: 22,
+  myText: {
+    color: '#ffffff',
+    fontSize: 15,
+    lineHeight: 21,
     fontWeight: '400',
   },
-  myMessageText: {
-    color: '#ffffff',
-  },
-  theirMessageText: {
+  theirText: {
     color: '#1e293b',
+    fontSize: 15,
+    lineHeight: 21,
+    fontWeight: '400',
   },
   messageFooter: {
     flexDirection: 'row',
@@ -573,19 +484,15 @@ const styles = StyleSheet.create({
     marginTop: 4,
     gap: 4,
   },
-  messageTime: {
+  timeText: {
     fontSize: 11,
     fontWeight: '500',
   },
-  myMessageTime: {
-    color: 'rgba(255, 255, 255, 0.8)',
+  myTimeText: {
+    color: 'rgba(255, 255, 255, 0.75)',
   },
-  theirMessageTime: {
+  theirTimeText: {
     color: '#64748b',
-  },
-  statusContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
   },
   statusIcon: {
     marginLeft: 2,
@@ -595,105 +502,67 @@ const styles = StyleSheet.create({
   inputContainer: {
     backgroundColor: '#ffffff',
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingTop: 12,
+    paddingBottom: Platform.OS === 'ios' ? 12 : 16,
     borderTopWidth: 1,
     borderTopColor: '#e2e8f0',
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: -2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 8,
-  },
-  inputWrapper: {
     flexDirection: 'row',
     alignItems: 'flex-end',
-    gap: 8,
+    gap: 10,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: -2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+    elevation: 5,
   },
   attachmentButton: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#f1f5f9',
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
     borderColor: '#e2e8f0',
-  },
-  emojiButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#f8fafc',
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
+    marginBottom: 2,
   },
   textInput: {
     flex: 1,
-    minHeight: 42,
+    minHeight: 40,
     maxHeight: 100,
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingTop: Platform.OS === 'ios' ? 10 : 8,
+    paddingBottom: Platform.OS === 'ios' ? 10 : 8,
     backgroundColor: '#f8fafc',
-    borderRadius: 21,
-    fontSize: 16,
-    color: '#0f172a',
+    borderRadius: 20,
+    fontSize: 15,
+    color: '#1e293b',
     borderWidth: 1,
     borderColor: '#e2e8f0',
-    fontWeight: '400',
+    textAlignVertical: 'center',
   },
   sendButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     justifyContent: 'center',
     alignItems: 'center',
+    marginBottom: 2,
+  },
+  sendButtonActive: {
+    backgroundColor: '#2563eb',
+    shadowColor: '#2563eb',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  sendButtonInactive: {
     backgroundColor: '#f1f5f9',
     borderWidth: 1,
     borderColor: '#e2e8f0',
   },
-  sendButtonActive: {
-    backgroundColor: '#2563eb',
-    borderColor: '#2563eb',
-  },
   sendButtonDisabled: {
-    backgroundColor: '#cbd5e1',
-    borderColor: '#cbd5e1',
-  },
-  
-  // Empty State
-  emptyState: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 40,
-  },
-  emptyStateTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: '#1f2937',
-    marginTop: 16,
-    marginBottom: 8,
-  },
-  emptyStateText: {
-    fontSize: 16,
-    color: '#64748b',
-    textAlign: 'center',
-    lineHeight: 24,
-  },
-  
-  // Connection Warning
-  connectionWarning: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    marginTop: 8,
-  },
-  connectionWarningText: {
-    fontSize: 12,
-    color: '#ef4444',
-    fontWeight: '500',
+    opacity: 0.6,
   },
 });
