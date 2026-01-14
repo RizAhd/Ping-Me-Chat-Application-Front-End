@@ -13,22 +13,24 @@ import {
   Animated,
   Easing,
   Dimensions,
+  ActivityIndicator,
+  Alert,
 } from "react-native";
 import { RootStack } from "../../App";
 import { useNavigation } from "@react-navigation/native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { useContext, useLayoutEffect, useState, useRef, useEffect } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { useChatList } from "../socket/UseChatList";
 import { formatChatTime } from "../util/DateFormatter";
 import { Chat } from "../socket/chat";
 import { AuthContext } from "../components/AuthProvider";
+import { SafeAreaView } from "react-native-safe-area-context";
+import * as ImagePicker from "expo-image-picker";
 
 type HomeScreenProps = NativeStackNavigationProp<RootStack, "HomeScreen">;
 
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 const isSmallScreen = screenWidth < 375;
-const isLargeScreen = screenWidth > 414;
 
 export default function HomeScreen() {
   const navigation = useNavigation<HomeScreenProps>();
@@ -36,7 +38,15 @@ export default function HomeScreen() {
   const chatList = useChatList();
   const [isModalVisible, setModalVisible] = useState(false);
   const [activeTab, setActiveTab] = useState<"all" | "unread">("all");
+  const [isLoading, setIsLoading] = useState(true);
   const auth = useContext(AuthContext);
+
+  // Debug logging
+  useEffect(() => {
+    console.log("🏠 HomeScreen - Current User ID:", auth?.userId);
+    console.log("🏠 HomeScreen - Chat List Length:", chatList.length);
+    console.log("🏠 HomeScreen - Chat List:", chatList);
+  }, [chatList, auth?.userId]);
 
   // Animation values
   const logoScale = useRef(new Animated.Value(0)).current;
@@ -46,7 +56,7 @@ export default function HomeScreen() {
   const searchFocusAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    // Logo animation with rotation and scale
+    // Logo animation
     Animated.parallel([
       Animated.spring(logoScale, {
         toValue: 1,
@@ -76,8 +86,35 @@ export default function HomeScreen() {
       duration: 500,
       easing: Easing.out(Easing.cubic),
       useNativeDriver: true,
-    }).start();
+    }).start(() => setIsLoading(false));
   }, [activeTab]);
+
+  // Camera functionality
+  const openCamera = async () => {
+    try {
+      const { status } = await ImagePicker.requestCameraPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert('Permission required', 'Camera permission is required to take photos.');
+        return;
+      }
+
+      let result = await ImagePicker.launchCameraAsync({
+        mediaTypes: ["images"],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.8,
+      });
+
+      if (!result.canceled) {
+        // You can handle the captured image here
+        console.log("Camera photo captured:", result.assets[0].uri);
+        Alert.alert('Success', 'Photo captured successfully!');
+      }
+    } catch (error) {
+      console.error("Camera error:", error);
+      Alert.alert('Error', 'Failed to open camera');
+    }
+  };
 
   useLayoutEffect(() => {
     navigation.setOptions({
@@ -97,7 +134,6 @@ export default function HomeScreen() {
           }}
         >
           <View style={{ flex: 1, alignItems: 'flex-start' }}>
-            {/* Animated PingMe Logo */}
             <Animated.View 
               style={{ 
                 transform: [
@@ -158,13 +194,19 @@ export default function HomeScreen() {
           </View>
           <View>
             <View style={{ flexDirection: 'row', gap: isSmallScreen ? 12 : 20 }}>
-              <TouchableOpacity style={{ padding: isSmallScreen ? 6 : 8 }}>
+              {/* CAMERA ICON - FIXED */}
+              <TouchableOpacity 
+                style={{ padding: isSmallScreen ? 6 : 8 }}
+                onPress={openCamera}
+              >
                 <Ionicons 
                   name="camera" 
                   size={isSmallScreen ? 20 : 24} 
                   color="#3b82f6" 
                 />
               </TouchableOpacity>
+              
+              {/* MENU ICON */}
               <TouchableOpacity 
                 style={{ padding: isSmallScreen ? 6 : 8 }}
                 onPress={() => setModalVisible(true)}
@@ -175,6 +217,8 @@ export default function HomeScreen() {
                   color="#64748b" 
                 />
               </TouchableOpacity>
+              
+              {/* MODAL */}
               <Modal
                 animationType="fade"
                 visible={isModalVisible}
@@ -235,6 +279,7 @@ export default function HomeScreen() {
                           style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 16 }}
                           onPress={() => {
                             if (auth) auth.signOut();
+                            setModalVisible(false);
                           }}
                         >
                           <Ionicons name="log-out-outline" size={20} color="#ef4444" style={{ marginRight: 12 }} />
@@ -255,20 +300,22 @@ export default function HomeScreen() {
   // Filter chats based on active tab and search
   const filteredChats = [...chatList]
     .filter((chat) => {
+      if (!chat) return false;
+      
       const matchesSearch = 
-        chat.friendName.toLowerCase().includes(search.toLowerCase()) ||
-        chat.lastMessage.toLowerCase().includes(search.toLowerCase());
+        chat.friendName?.toLowerCase().includes(search.toLowerCase()) ||
+        chat.lastMessage?.toLowerCase().includes(search.toLowerCase());
       
       if (activeTab === "unread") {
         return matchesSearch && chat.unreadCount > 0;
       }
       return matchesSearch;
     })
-    .sort(
-      (a, b) =>
-        new Date(b.lastTimeStamp).getTime() -
-        new Date(a.lastTimeStamp).getTime()
-    );
+    .sort((a, b) => {
+      const dateA = a.lastTimeStamp ? new Date(a.lastTimeStamp).getTime() : 0;
+      const dateB = b.lastTimeStamp ? new Date(b.lastTimeStamp).getTime() : 0;
+      return dateB - dateA;
+    });
 
   const handleSearchFocus = () => {
     Animated.timing(searchFocusAnim, {
@@ -453,6 +500,17 @@ export default function HomeScreen() {
   });
 
   const unreadCount = chatList.filter(chat => chat.unreadCount > 0).length;
+
+  if (isLoading) {
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: '#f8fafc' }}>
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+          <ActivityIndicator size="large" color="#2563eb" />
+          <Text style={{ marginTop: 16, color: '#64748b', fontSize: 16 }}>Loading chats...</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView
