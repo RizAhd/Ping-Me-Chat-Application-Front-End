@@ -41,52 +41,59 @@ export default function HomeScreen() {
   const [isLoading, setIsLoading] = useState(true);
   const auth = useContext(AuthContext);
 
+  // Loading indicator animation
+  const loadingProgress = useRef(new Animated.Value(0)).current;
+  const loadingOpacity = useRef(new Animated.Value(1)).current;
+  const [showLoading, setShowLoading] = useState(true);
+
+  // Animation values
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const searchFocusAnim = useRef(new Animated.Value(0)).current;
+  const tabIndicatorAnim = useRef(new Animated.Value(0)).current;
+
   // Debug logging
   useEffect(() => {
     console.log("🏠 HomeScreen - Current User ID:", auth?.userId);
     console.log("🏠 HomeScreen - Chat List Length:", chatList.length);
-    console.log("🏠 HomeScreen - Chat List:", chatList);
   }, [chatList, auth?.userId]);
 
-  // Animation values
-  const logoScale = useRef(new Animated.Value(0)).current;
-  const logoRotate = useRef(new Animated.Value(0)).current;
-  const tabIndicatorAnim = useRef(new Animated.Value(0)).current;
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const searchFocusAnim = useRef(new Animated.Value(0)).current;
-
   useEffect(() => {
-    // Logo animation
-    Animated.parallel([
-      Animated.spring(logoScale, {
-        toValue: 1,
-        tension: 60,
-        friction: 8,
+    // Initial loading animation (2-3 seconds)
+    const loadingTimer = setTimeout(() => {
+      Animated.timing(loadingOpacity, {
+        toValue: 0,
+        duration: 500,
         useNativeDriver: true,
-      }),
-      Animated.timing(logoRotate, {
-        toValue: 1,
-        duration: 800,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }),
-    ]).start();
+      }).start(() => {
+        setShowLoading(false);
+        // Fade in main content
+        Animated.timing(fadeAnim, {
+          toValue: 1,
+          duration: 300,
+          useNativeDriver: true,
+        }).start();
+      });
+    }, 2000);
 
-    // Tab indicator animation
+    // Animate loading progress bar
+    Animated.timing(loadingProgress, {
+      toValue: 100,
+      duration: 2000,
+      easing: Easing.linear,
+      useNativeDriver: false,
+    }).start();
+
+    return () => clearTimeout(loadingTimer);
+  }, []);
+
+  // Update tab indicator when activeTab changes
+  useEffect(() => {
     Animated.timing(tabIndicatorAnim, {
       toValue: activeTab === "all" ? 0 : 1,
       duration: 300,
       easing: Easing.out(Easing.cubic),
       useNativeDriver: true,
     }).start();
-
-    // Fade in content
-    Animated.timing(fadeAnim, {
-      toValue: 1,
-      duration: 500,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: true,
-    }).start(() => setIsLoading(false));
   }, [activeTab]);
 
   // Camera functionality
@@ -106,7 +113,6 @@ export default function HomeScreen() {
       });
 
       if (!result.canceled) {
-        // You can handle the captured image here
         console.log("Camera photo captured:", result.assets[0].uri);
         Alert.alert('Success', 'Photo captured successfully!');
       }
@@ -119,84 +125,26 @@ export default function HomeScreen() {
   useLayoutEffect(() => {
     navigation.setOptions({
       header: () => (
-        <View
-          style={{
-            height: isSmallScreen ? 80 : 96,
-            backgroundColor: '#ffffff',
-            justifyContent: 'center',
-            alignItems: 'center',
-            flexDirection: 'row',
-            borderBottomWidth: 1,
-            borderBottomColor: '#f1f5f9',
-            paddingHorizontal: 20,
-            paddingTop: Platform.OS === "ios" ? (isSmallScreen ? 20 : 40) : (isSmallScreen ? 10 : 20),
-            paddingBottom: Platform.OS === "ios" ? (isSmallScreen ? 10 : 20) : (isSmallScreen ? 5 : 10),
-          }}
-        >
-          <View style={{ flex: 1, alignItems: 'flex-start' }}>
-            <Animated.View 
-              style={{ 
-                transform: [
-                  { scale: logoScale },
-                  { rotate: logoRotate.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: ['0deg', '360deg']
-                  })}
-                ]
-              }}
-              className="flex-row items-center"
-            >
-              <View style={{
-                width: isSmallScreen ? 32 : 40,
-                height: isSmallScreen ? 32 : 40,
-                backgroundColor: '#2563eb',
-                borderRadius: isSmallScreen ? 12 : 16,
-                justifyContent: 'center',
-                alignItems: 'center',
-                marginRight: isSmallScreen ? 8 : 12,
-                shadowColor: '#2563eb',
-                shadowOffset: { width: 0, height: 4 },
-                shadowOpacity: 0.3,
-                shadowRadius: 8,
-                elevation: 4,
-              }}>
-                <View style={{
-                  width: isSmallScreen ? 16 : 20,
-                  height: isSmallScreen ? 14 : 18,
-                  borderWidth: 2,
-                  borderColor: 'white',
-                  borderRadius: isSmallScreen ? 4 : 5,
-                  borderBottomWidth: isSmallScreen ? 4 : 6,
-                  borderBottomColor: 'white',
-                  position: 'relative',
-                }}>
-                  <View style={{
-                    width: isSmallScreen ? 6 : 8,
-                    height: isSmallScreen ? 2 : 3,
-                    backgroundColor: 'white',
-                    borderRadius: 1,
-                    position: 'absolute',
-                    bottom: isSmallScreen ? 2 : 3,
-                    left: isSmallScreen ? 3 : 4,
-                  }} />
+        <View className={`h-${isSmallScreen ? '20' : '24'} bg-white justify-center items-center flex-row border-b border-gray-100 px-5 ${Platform.OS === "ios" ? `pt-${isSmallScreen ? '5' : '10'}` : `pt-${isSmallScreen ? '3' : '5'}`} ${Platform.OS === "ios" ? `pb-${isSmallScreen ? '3' : '5'}` : `pb-${isSmallScreen ? '2' : '3'}`}`}>
+          <View className="flex-1 items-start">
+            <View className="flex-row items-center">
+              {/* Logo without animation */}
+              <View className={`w-${isSmallScreen ? '8' : '10'} h-${isSmallScreen ? '8' : '10'} bg-blue-600 rounded-${isSmallScreen ? 'xl' : '2xl'} justify-center items-center mr-${isSmallScreen ? '2' : '3'} shadow-lg shadow-blue-600/30`}>
+                <View className={`w-${isSmallScreen ? '4' : '5'} h-${isSmallScreen ? '3.5' : '4.5'} border-2 border-white rounded-${isSmallScreen ? 'md' : 'lg'} border-b-${isSmallScreen ? '4' : '6'} border-b-white relative`}>
+                  <View className={`w-${isSmallScreen ? '1.5' : '2'} h-${isSmallScreen ? '0.5' : '0.75'} bg-white rounded-sm absolute bottom-${isSmallScreen ? '0.5' : '0.75'} left-${isSmallScreen ? '0.75' : '1'}`} />
                 </View>
               </View>
-              <Text style={{
-                fontFamily: 'System',
-                fontWeight: '900',
-                fontSize: isSmallScreen ? 20 : 24,
-                color: '#2563eb',
-                letterSpacing: -0.5,
-              }}>
+              <Text className={`font-black text-blue-600 ${isSmallScreen ? 'text-xl' : 'text-2xl'} tracking-tight`}>
                 PingMe
               </Text>
-            </Animated.View>
+            </View>
           </View>
+          
           <View>
-            <View style={{ flexDirection: 'row', gap: isSmallScreen ? 12 : 20 }}>
-              {/* CAMERA ICON - FIXED */}
+            <View className={`flex-row gap-${isSmallScreen ? '3' : '5'}`}>
+              {/* Camera Icon */}
               <TouchableOpacity 
-                style={{ padding: isSmallScreen ? 6 : 8 }}
+                className={`p-${isSmallScreen ? '1.5' : '2'}`}
                 onPress={openCamera}
               >
                 <Ionicons 
@@ -206,9 +154,9 @@ export default function HomeScreen() {
                 />
               </TouchableOpacity>
               
-              {/* MENU ICON */}
+              {/* Menu Icon */}
               <TouchableOpacity 
-                style={{ padding: isSmallScreen ? 6 : 8 }}
+                className={`p-${isSmallScreen ? '1.5' : '2'}`}
                 onPress={() => setModalVisible(true)}
               >
                 <Ionicons 
@@ -218,7 +166,7 @@ export default function HomeScreen() {
                 />
               </TouchableOpacity>
               
-              {/* MODAL */}
+              {/* Modal */}
               <Modal
                 animationType="fade"
                 visible={isModalVisible}
@@ -226,64 +174,41 @@ export default function HomeScreen() {
                 onRequestClose={() => setModalVisible(false)}
               >
                 <Pressable
-                  style={{ flex: 1, backgroundColor: 'rgba(0, 0, 0, 0.4)', justifyContent: 'flex-end' }}
+                  className="flex-1 bg-black/40 justify-end"
                   onPress={() => setModalVisible(false)}
                 >
                   <Pressable onPress={(e) => e.stopPropagation()}>
-                    <View style={{ justifyContent: 'flex-end', alignItems: 'flex-end', padding: 20 }}>
-                      <View style={{
-                        backgroundColor: '#ffffff',
-                        borderRadius: 20,
-                        width: screenWidth * 0.7,
-                        maxWidth: 280,
-                        padding: 16,
-                        shadowColor: '#000',
-                        shadowOffset: { width: 0, height: 10 },
-                        shadowOpacity: 0.1,
-                        shadowRadius: 20,
-                        elevation: 8,
-                      }}>
+                    <View className="justify-end items-end p-5">
+                      <View className="bg-white rounded-2xl w-4/5 max-w-72 p-4 shadow-2xl shadow-black/10">
                         <TouchableOpacity
-                          style={{ 
-                            flexDirection: 'row', 
-                            alignItems: 'center', 
-                            paddingVertical: 16, 
-                            borderBottomWidth: 1, 
-                            borderBottomColor: '#f1f5f9'
-                          }}
+                          className="flex-row items-center py-4 border-b border-gray-100"
                           onPress={() => {
                             navigation.navigate("SettingScreen");
                             setModalVisible(false);
                           }}
                         >
-                          <Ionicons name="settings-outline" size={20} color="#64748b" style={{ marginRight: 12 }} />
-                          <Text style={{ fontFamily: 'System', fontWeight: '600', color: '#1f2937', fontSize: 16 }}>Settings</Text>
+                          <Ionicons name="settings-outline" size={20} color="#64748b" className="mr-3" />
+                          <Text className="font-semibold text-gray-900 text-base">Settings</Text>
                         </TouchableOpacity>
                         <TouchableOpacity
-                          style={{ 
-                            flexDirection: 'row', 
-                            alignItems: 'center', 
-                            paddingVertical: 16, 
-                            borderBottomWidth: 1, 
-                            borderBottomColor: '#f1f5f9'
-                          }}
+                          className="flex-row items-center py-4 border-b border-gray-100"
                           onPress={() => {
                             navigation.navigate("ProfileScreen");
                             setModalVisible(false);
                           }}
                         >
-                          <Ionicons name="person-outline" size={20} color="#64748b" style={{ marginRight: 12 }} />
-                          <Text style={{ fontFamily: 'System', fontWeight: '600', color: '#1f2937', fontSize: 16 }}>My Profile</Text>
+                          <Ionicons name="person-outline" size={20} color="#64748b" className="mr-3" />
+                          <Text className="font-semibold text-gray-900 text-base">My Profile</Text>
                         </TouchableOpacity>
                         <TouchableOpacity
-                          style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 16 }}
+                          className="flex-row items-center py-4"
                           onPress={() => {
                             if (auth) auth.signOut();
                             setModalVisible(false);
                           }}
                         >
-                          <Ionicons name="log-out-outline" size={20} color="#ef4444" style={{ marginRight: 12 }} />
-                          <Text style={{ fontFamily: 'System', fontWeight: '600', color: '#ef4444', fontSize: 16 }}>Log Out</Text>
+                          <Ionicons name="log-out-outline" size={20} color="#ef4444" className="mr-3" />
+                          <Text className="font-semibold text-red-500 text-base">Log Out</Text>
                         </TouchableOpacity>
                       </View>
                     </View>
@@ -346,15 +271,7 @@ export default function HomeScreen() {
   const renderItem = ({ item }: { item: Chat }) => (
     <Animated.View style={{ opacity: fadeAnim }}>
       <TouchableOpacity
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          paddingVertical: isSmallScreen ? 12 : 16,
-          paddingHorizontal: isSmallScreen ? 16 : 20,
-          backgroundColor: '#ffffff',
-          borderBottomWidth: 1,
-          borderBottomColor: '#f8fafc',
-        }}
+        className={`flex-row items-center bg-white border-b border-gray-50 ${isSmallScreen ? 'py-3 px-4' : 'py-4 px-5'}`}
         onPress={() => {
           navigation.navigate("SingleChatScreen", {
             chatId: item.friendId,
@@ -366,124 +283,56 @@ export default function HomeScreen() {
           });
         }}
       >
-        <View style={{ position: 'relative' }}>
-          <View style={{
-            width: isSmallScreen ? 56 : 64,
-            height: isSmallScreen ? 56 : 64,
-            borderRadius: isSmallScreen ? 16 : 20,
-            backgroundColor: '#eff6ff',
-            justifyContent: 'center',
-            alignItems: 'center',
-            borderWidth: 2,
-            borderColor: '#ffffff',
-            shadowColor: '#000',
-            shadowOffset: { width: 0, height: 2 },
-            shadowOpacity: 0.1,
-            shadowRadius: 4,
-            elevation: 2,
-          }}>
+        <View className="relative">
+          <View className={`${isSmallScreen ? 'w-14 h-14 rounded-2xl' : 'w-16 h-16 rounded-2xl'} bg-blue-50 justify-center items-center border-2 border-white shadow-sm shadow-black/10`}>
             {item.profileImage ? (
               <Image
                 source={{ uri: item.profileImage }}
-                style={{ 
-                  width: isSmallScreen ? 56 : 64, 
-                  height: isSmallScreen ? 56 : 64, 
-                  borderRadius: isSmallScreen ? 16 : 20 
-                }}
+                className={`${isSmallScreen ? 'w-14 h-14 rounded-2xl' : 'w-16 h-16 rounded-2xl'}`}
               />
             ) : (
               <Image
                 source={{
                   uri: `https://ui-avatars.com/api/?name=${item.friendName.replace(" ", "+")}&background=0ea5e9&color=ffffff&bold=true`,
                 }}
-                style={{ 
-                  width: isSmallScreen ? 56 : 64, 
-                  height: isSmallScreen ? 56 : 64, 
-                  borderRadius: isSmallScreen ? 16 : 20 
-                }}
+                className={`${isSmallScreen ? 'w-14 h-14 rounded-2xl' : 'w-16 h-16 rounded-2xl'}`}
               />
             )}
           </View>
           {item.unreadCount > 0 && (
-            <View style={{
-              position: 'absolute',
-              top: -4,
-              right: -4,
-              backgroundColor: '#ef4444',
-              borderRadius: 10,
-              minWidth: isSmallScreen ? 18 : 20,
-              height: isSmallScreen ? 18 : 20,
-              justifyContent: 'center',
-              alignItems: 'center',
-              borderWidth: 2,
-              borderColor: '#ffffff',
-            }}>
-              <Text style={{ 
-                color: '#ffffff', 
-                fontSize: isSmallScreen ? 10 : 11, 
-                fontWeight: '800',
-                includeFontPadding: false,
-              }}>
+            <View className={`absolute -top-1 -right-1 bg-red-500 rounded-full min-w-${isSmallScreen ? '4' : '5'} h-${isSmallScreen ? '4' : '5'} justify-center items-center border-2 border-white`}>
+              <Text className={`text-white ${isSmallScreen ? 'text-xs' : 'text-xs'} font-black`}>
                 {item.unreadCount > 99 ? "99+" : item.unreadCount}
               </Text>
             </View>
           )}
         </View>
-        <View style={{ flex: 1, marginLeft: isSmallScreen ? 12 : 16 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+        
+        <View className="flex-1 ml-4">
+          <View className="flex-row justify-between items-center mb-1">
             <Text
-              style={{
-                fontFamily: 'System',
-                fontWeight: '700',
-                fontSize: isSmallScreen ? 16 : 18,
-                color: item.unreadCount > 0 ? '#111827' : '#374151',
-                flex: 1,
-              }}
+              className={`font-bold ${isSmallScreen ? 'text-base' : 'text-lg'} ${item.unreadCount > 0 ? 'text-gray-900' : 'text-gray-700'} flex-1`}
               numberOfLines={1}
               ellipsizeMode="tail"
             >
               {item.friendName}
             </Text>
-            <Text style={{
-              fontFamily: 'System',
-              fontWeight: '500',
-              fontSize: isSmallScreen ? 11 : 12,
-              color: item.unreadCount > 0 ? '#2563eb' : '#6b7280',
-              marginLeft: 8,
-            }}>
+            <Text className={`font-medium ${isSmallScreen ? 'text-xs' : 'text-xs'} ${item.unreadCount > 0 ? 'text-blue-600' : 'text-gray-500'} ml-2`}>
               {formatChatTime(item.lastTimeStamp)}
             </Text>
           </View>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          
+          <View className="flex-row justify-between items-center">
             <Text
-              style={{
-                fontFamily: 'System',
-                fontWeight: item.unreadCount > 0 ? '600' : '500',
-                fontSize: isSmallScreen ? 13 : 14,
-                color: item.unreadCount > 0 ? '#111827' : '#6b7280',
-                flex: 1,
-              }}
+              className={`${isSmallScreen ? 'text-sm' : 'text-sm'} ${item.unreadCount > 0 ? 'font-semibold text-gray-900' : 'font-medium text-gray-500'} flex-1`}
               numberOfLines={1}
               ellipsizeMode="tail"
             >
               {item.lastMessage}
             </Text>
             {item.unreadCount > 0 && (
-              <View style={{
-                backgroundColor: '#2563eb',
-                borderRadius: 12,
-                minWidth: isSmallScreen ? 20 : 24,
-                height: isSmallScreen ? 20 : 24,
-                justifyContent: 'center',
-                alignItems: 'center',
-                marginLeft: 8,
-              }}>
-                <Text style={{
-                  color: '#ffffff',
-                  fontSize: isSmallScreen ? 10 : 11,
-                  fontWeight: '800',
-                  includeFontPadding: false,
-                }}>
+              <View className={`bg-blue-600 rounded-full min-w-${isSmallScreen ? '5' : '6'} h-${isSmallScreen ? '5' : '6'} justify-center items-center ml-2`}>
+                <Text className={`text-white ${isSmallScreen ? 'text-xs' : 'text-xs'} font-black`}>
                   {item.unreadCount > 99 ? "99+" : item.unreadCount}
                 </Text>
               </View>
@@ -501,296 +350,184 @@ export default function HomeScreen() {
 
   const unreadCount = chatList.filter(chat => chat.unreadCount > 0).length;
 
-  if (isLoading) {
-    return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: '#f8fafc' }}>
-        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-          <ActivityIndicator size="large" color="#2563eb" />
-          <Text style={{ marginTop: 16, color: '#64748b', fontSize: 16 }}>Loading chats...</Text>
-        </View>
-      </SafeAreaView>
-    );
-  }
-
   return (
-    <SafeAreaView
-      style={{ flex: 1, backgroundColor: '#f8fafc' }}
-      edges={["right", "bottom", "left"]}
-    >
+    <SafeAreaView className="flex-1 bg-gray-50" edges={["right", "bottom", "left"]}>
       <StatusBar 
         barStyle="dark-content" 
         backgroundColor="#ffffff"
         translucent={false}
       />
       
-      {/* Search Bar */}
-      <View style={{ 
-        paddingHorizontal: isSmallScreen ? 16 : 20, 
-        paddingTop: isSmallScreen ? 12 : 16, 
-        paddingBottom: isSmallScreen ? 8 : 12 
-      }}>
+      {/* Loading Screen */}
+      {showLoading && (
         <Animated.View 
-          style={{ 
-            transform: [{ scale: searchContainerScale }],
-            borderColor: searchBorderColor,
-            borderWidth: 1.5,
-            borderRadius: isSmallScreen ? 14 : 16,
-            backgroundColor: '#ffffff',
-            shadowColor: '#000',
-            shadowOffset: { width: 0, height: 2 },
-            shadowOpacity: searchFocusAnim.interpolate({
-              inputRange: [0, 1],
-              outputRange: [0.05, 0.1]
-            }),
-            shadowRadius: 8,
-            elevation: 2,
-          }}
+          style={{ opacity: loadingOpacity }}
+          className="absolute inset-0 bg-white z-50 justify-center items-center"
         >
-          <View style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            paddingHorizontal: isSmallScreen ? 14 : 16,
-            height: isSmallScreen ? 48 : 56,
-          }}>
-            <Ionicons name="search" size={isSmallScreen ? 18 : 20} color="#64748b" />
-            <TextInput
-              style={{
-                flex: 1,
-                fontFamily: 'System',
-                fontWeight: '500',
-                fontSize: isSmallScreen ? 15 : 16,
-                color: '#111827',
-                marginLeft: isSmallScreen ? 10 : 12,
-                margin: 0,
-                padding: 0,
-                includeFontPadding: false,
-              }}
-              placeholder="Search conversations..."
-              placeholderTextColor="#9ca3af"
-              value={search}
-              onChangeText={(text) => setSearch(text)}
-              onFocus={handleSearchFocus}
-              onBlur={handleSearchBlur}
-            />
-            {search.length > 0 && (
-              <TouchableOpacity onPress={() => setSearch("")}>
-                <Ionicons name="close-circle" size={isSmallScreen ? 18 : 20} color="#9ca3af" />
-              </TouchableOpacity>
-            )}
-          </View>
-        </Animated.View>
-      </View>
-
-      {/* Tabs Section */}
-      <View style={{ 
-        paddingHorizontal: isSmallScreen ? 16 : 20, 
-        paddingBottom: isSmallScreen ? 8 : 12 
-      }}>
-        <View style={{
-          backgroundColor: '#ffffff',
-          borderRadius: isSmallScreen ? 14 : 16,
-          padding: 4,
-          flexDirection: 'row',
-          position: 'relative',
-          borderWidth: 1,
-          borderColor: '#f1f5f9',
-          shadowColor: '#000',
-          shadowOffset: { width: 0, height: 1 },
-          shadowOpacity: 0.05,
-          shadowRadius: 4,
-          elevation: 1,
-        }}>
-          {/* Animated Tab Indicator */}
-          <Animated.View 
-            style={{ 
-              transform: [{ translateX: tabIndicatorPosition }],
-              width: '50%',
-              position: 'absolute',
-              height: isSmallScreen ? 36 : 44,
-              backgroundColor: '#2563eb',
-              borderRadius: isSmallScreen ? 12 : 14,
-              margin: 4,
-              shadowColor: '#2563eb',
-              shadowOffset: { width: 0, height: 2 },
-              shadowOpacity: 0.2,
-              shadowRadius: 4,
-              elevation: 2,
-            }}
-          />
-          
-          {/* All Chats Tab */}
-          <TouchableOpacity
-            style={{
-              flex: 1,
-              paddingVertical: isSmallScreen ? 10 : 12,
-              borderRadius: isSmallScreen ? 12 : 14,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-            onPress={() => setActiveTab("all")}
-          >
-            <Text style={{
-              fontFamily: 'System',
-              fontWeight: '600',
-              fontSize: isSmallScreen ? 14 : 15,
-              color: activeTab === "all" ? "#ffffff" : "#64748b",
-            }}>
-              All Chats
-            </Text>
-          </TouchableOpacity>
-
-          {/* Unread Tab */}
-          <TouchableOpacity
-            style={{
-              flex: 1,
-              paddingVertical: isSmallScreen ? 10 : 12,
-              borderRadius: isSmallScreen ? 12 : 14,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-            onPress={() => setActiveTab("unread")}
-          >
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <Text style={{
-                fontFamily: 'System',
-                fontWeight: '600',
-                fontSize: isSmallScreen ? 14 : 15,
-                color: activeTab === "unread" ? "#ffffff" : "#64748b",
-              }}>
-                Unread
-              </Text>
-              {unreadCount > 0 && (
-                <View style={{
-                  marginLeft: 6,
-                  backgroundColor: activeTab === "unread" ? '#ffffff' : '#ef4444',
-                  borderRadius: 10,
-                  minWidth: isSmallScreen ? 18 : 20,
-                  height: isSmallScreen ? 18 : 20,
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                }}>
-                  <Text style={{
-                    color: activeTab === "unread" ? '#2563eb' : '#ffffff',
-                    fontSize: isSmallScreen ? 10 : 11,
-                    fontWeight: '800',
-                    includeFontPadding: false,
-                  }}>
-                    {unreadCount > 99 ? "99+" : unreadCount}
-                  </Text>
-                </View>
-              )}
+          <View className="items-center">
+            {/* Logo */}
+            <View className={`${isSmallScreen ? 'w-32 h-32' : 'w-40 h-40'} bg-blue-600 rounded-3xl justify-center items-center mb-8 shadow-2xl shadow-blue-600/30`}>
+              <View className={`${isSmallScreen ? 'w-20 h-16' : 'w-24 h-20'} border-4 border-white rounded-xl border-b-8 border-b-white relative`}>
+                <View className={`${isSmallScreen ? 'w-8 h-2' : 'w-10 h-3'} bg-white rounded-sm absolute ${isSmallScreen ? 'bottom-2 left-3' : 'bottom-3 left-4'}`} />
+              </View>
             </View>
-          </TouchableOpacity>
-        </View>
-      </View>
-
-      {/* Chat List Header */}
-      <View style={{ 
-        paddingHorizontal: isSmallScreen ? 16 : 20, 
-        paddingBottom: isSmallScreen ? 6 : 8 
-      }}>
-        <Text style={{
-          fontFamily: 'System',
-          fontWeight: '500',
-          fontSize: isSmallScreen ? 12 : 13,
-          color: '#6b7280',
-        }}>
-          {activeTab === "all" ? "All Conversations" : "Unread Messages"} • {filteredChats.length}
-        </Text>
-      </View>
-
-      {/* Chat List */}
-      <View style={{ flex: 1 }}>
-        {filteredChats.length === 0 ? (
-          <Animated.View 
-            style={{ 
-              opacity: fadeAnim,
-              flex: 1,
-              justifyContent: 'center',
-              alignItems: 'center',
-              paddingHorizontal: isSmallScreen ? 24 : 40,
-            }}
-          >
-            <View style={{
-              width: isSmallScreen ? 80 : 96,
-              height: isSmallScreen ? 80 : 96,
-              backgroundColor: '#eff6ff',
-              borderRadius: isSmallScreen ? 20 : 24,
-              justifyContent: 'center',
-              alignItems: 'center',
-              marginBottom: isSmallScreen ? 16 : 24,
-              shadowColor: '#000',
-              shadowOffset: { width: 0, height: 2 },
-              shadowOpacity: 0.1,
-              shadowRadius: 8,
-              elevation: 2,
-            }}>
-              <Ionicons 
-                name={activeTab === "unread" ? "checkmark-done" : "chatbubble-outline"} 
-                size={isSmallScreen ? 32 : 40} 
-                color="#2563eb" 
+            
+            {/* App Name */}
+            <Text className={`font-black text-blue-600 ${isSmallScreen ? 'text-3xl' : 'text-4xl'} mb-4`}>
+              PingMe
+            </Text>
+            
+            {/* Progress Bar */}
+            <View className={`${isSmallScreen ? 'w-48' : 'w-56'} h-1.5 bg-gray-200 rounded-full overflow-hidden`}>
+              <Animated.View 
+                style={{ 
+                  width: loadingProgress.interpolate({
+                    inputRange: [0, 100],
+                    outputRange: ['0%', '100%']
+                  }) 
+                }}
+                className="h-full bg-blue-600 rounded-full"
               />
             </View>
-            <Text style={{
-              fontFamily: 'System',
-              fontWeight: '700',
-              fontSize: isSmallScreen ? 20 : 24,
-              color: '#1f2937',
-              textAlign: 'center',
-              marginBottom: isSmallScreen ? 6 : 8,
-            }}>
-              {activeTab === "unread" ? "No Unread Messages" : "No Conversations"}
+            
+            {/* Loading Text */}
+            <Text className="text-gray-500 text-sm mt-4">
+              Loading your conversations...
             </Text>
-            <Text style={{
-              fontFamily: 'System',
-              fontWeight: '400',
-              fontSize: isSmallScreen ? 14 : 16,
-              color: '#6b7280',
-              textAlign: 'center',
-              lineHeight: isSmallScreen ? 20 : 24,
-            }}>
-              {activeTab === "unread" 
-                ? "You're all caught up! All messages have been read." 
-                : "Start a new conversation by tapping the + button below."
-              }
-            </Text>
-          </Animated.View>
-        ) : (
-          <FlatList
-            data={filteredChats}
-            renderItem={renderItem}
-            contentContainerStyle={{ paddingBottom: 100 }}
-            showsVerticalScrollIndicator={false}
-            keyExtractor={(item) => item.friendId.toString()}
-          />
-        )}
-      </View>
+          </View>
+        </Animated.View>
+      )}
 
-      {/* New Chat Floating Button */}
-      <View style={{
-        position: 'absolute',
-        bottom: isSmallScreen ? 20 : 24,
-        right: isSmallScreen ? 20 : 24,
-      }}>
-        <TouchableOpacity
-          style={{
-            width: isSmallScreen ? 56 : 64,
-            height: isSmallScreen ? 56 : 64,
-            backgroundColor: '#2563eb',
-            borderRadius: isSmallScreen ? 18 : 20,
-            justifyContent: 'center',
-            alignItems: 'center',
-            shadowColor: '#2563eb',
-            shadowOffset: { width: 0, height: 8 },
-            shadowOpacity: 0.3,
-            shadowRadius: 16,
-            elevation: 8,
-          }}
-          onPress={() => navigation.navigate("NewChatScreen")}
-        >
-          <Ionicons name="add" size={isSmallScreen ? 24 : 28} color="white" />
-        </TouchableOpacity>
-      </View>
+      {/* Main Content */}
+      <Animated.View style={{ opacity: fadeAnim }} className="flex-1">
+        {/* Search Bar */}
+        <View className={`${isSmallScreen ? 'px-4 pt-3 pb-2' : 'px-5 pt-4 pb-3'}`}>
+          <Animated.View 
+            style={{ 
+              transform: [{ scale: searchContainerScale }],
+              borderColor: searchBorderColor,
+            }}
+            className="border-2 rounded-2xl bg-white shadow-sm"
+          >
+            <View className={`flex-row items-center ${isSmallScreen ? 'px-3 h-12' : 'px-4 h-14'}`}>
+              <Ionicons name="search" size={isSmallScreen ? 18 : 20} color="#64748b" />
+              <TextInput
+                className="flex-1 font-medium text-gray-900 ml-3"
+                style={{ fontSize: isSmallScreen ? 15 : 16 }}
+                placeholder="Search conversations..."
+                placeholderTextColor="#9ca3af"
+                value={search}
+                onChangeText={(text) => setSearch(text)}
+                onFocus={handleSearchFocus}
+                onBlur={handleSearchBlur}
+              />
+              {search.length > 0 && (
+                <TouchableOpacity onPress={() => setSearch("")}>
+                  <Ionicons name="close-circle" size={isSmallScreen ? 18 : 20} color="#9ca3af" />
+                </TouchableOpacity>
+              )}
+            </View>
+          </Animated.View>
+        </View>
+
+        {/* Tabs Section */}
+        <View className={`${isSmallScreen ? 'px-4 pb-2' : 'px-5 pb-3'}`}>
+          <View className="bg-white rounded-2xl p-1 flex-row relative border border-gray-100 shadow-sm">
+            {/* Animated Tab Indicator */}
+            <Animated.View 
+              style={{ 
+                transform: [{ translateX: tabIndicatorPosition }],
+              }}
+              className="absolute bg-blue-600 rounded-xl m-1 shadow-lg shadow-blue-600/20"
+             // @ts-ignore
+              style={{
+                width: '50%',
+                height: isSmallScreen ? 36 : 44,
+              }}
+            />
+            
+            {/* All Chats Tab */}
+            <TouchableOpacity
+              className="flex-1 rounded-xl items-center justify-center"
+              style={{ height: isSmallScreen ? 36 : 44 }}
+              onPress={() => setActiveTab("all")}
+            >
+              <Text className={`font-semibold ${isSmallScreen ? 'text-sm' : 'text-base'} ${activeTab === "all" ? "text-white" : "text-gray-500"}`}>
+                All Chats
+              </Text>
+            </TouchableOpacity>
+
+            {/* Unread Tab */}
+            <TouchableOpacity
+              className="flex-1 rounded-xl items-center justify-center"
+              style={{ height: isSmallScreen ? 36 : 44 }}
+              onPress={() => setActiveTab("unread")}
+            >
+              <View className="flex-row items-center">
+                <Text className={`font-semibold ${isSmallScreen ? 'text-sm' : 'text-base'} ${activeTab === "unread" ? "text-white" : "text-gray-500"}`}>
+                  Unread
+                </Text>
+                {unreadCount > 0 && (
+                  <View className={`ml-1.5 ${activeTab === "unread" ? 'bg-white' : 'bg-red-500'} rounded-full min-w-${isSmallScreen ? '4' : '5'} h-${isSmallScreen ? '4' : '5'} justify-center items-center`}>
+                    <Text className={`${activeTab === "unread" ? 'text-blue-600' : 'text-white'} ${isSmallScreen ? 'text-xs' : 'text-xs'} font-black`}>
+                      {unreadCount > 99 ? "99+" : unreadCount}
+                    </Text>
+                  </View>
+                )}
+              </View>
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* Chat List Header */}
+        <View className={`${isSmallScreen ? 'px-4 pb-2' : 'px-5 pb-2'}`}>
+          <Text className={`font-medium ${isSmallScreen ? 'text-xs' : 'text-sm'} text-gray-500`}>
+            {activeTab === "all" ? "All Conversations" : "Unread Messages"} • {filteredChats.length}
+          </Text>
+        </View>
+
+        {/* Chat List */}
+        <View className="flex-1">
+          {filteredChats.length === 0 ? (
+            <View className="flex-1 justify-center items-center px-6">
+              <View className={`${isSmallScreen ? 'w-20 h-20' : 'w-24 h-24'} bg-blue-50 rounded-2xl justify-center items-center mb-6 shadow-sm`}>
+                <Ionicons 
+                  name={activeTab === "unread" ? "checkmark-done" : "chatbubble-outline"} 
+                  size={isSmallScreen ? 32 : 40} 
+                  color="#2563eb" 
+                />
+              </View>
+              <Text className={`font-bold ${isSmallScreen ? 'text-xl' : 'text-2xl'} text-gray-900 text-center mb-2`}>
+                {activeTab === "unread" ? "No Unread Messages" : "No Conversations"}
+              </Text>
+              <Text className={`font-normal ${isSmallScreen ? 'text-sm' : 'text-base'} text-gray-500 text-center leading-6`}>
+                {activeTab === "unread" 
+                  ? "You're all caught up! All messages have been read." 
+                  : "Start a new conversation by tapping the + button below."
+                }
+              </Text>
+            </View>
+          ) : (
+            <FlatList
+              data={filteredChats}
+              renderItem={renderItem}
+              contentContainerStyle={{ paddingBottom: 100 }}
+              showsVerticalScrollIndicator={false}
+              keyExtractor={(item) => item.friendId.toString()}
+            />
+          )}
+        </View>
+
+        {/* New Chat Floating Button */}
+        <View className={`absolute ${isSmallScreen ? 'bottom-5 right-5' : 'bottom-6 right-6'}`}>
+          <TouchableOpacity
+            className={`${isSmallScreen ? 'w-14 h-14 rounded-2xl' : 'w-16 h-16 rounded-2xl'} bg-blue-600 justify-center items-center shadow-2xl shadow-blue-600/30`}
+            onPress={() => navigation.navigate("NewChatScreen")}
+          >
+            <Ionicons name="add" size={isSmallScreen ? 24 : 28} color="white" />
+          </TouchableOpacity>
+        </View>
+      </Animated.View>
     </SafeAreaView>
   );
 }

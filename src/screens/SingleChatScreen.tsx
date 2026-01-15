@@ -96,7 +96,7 @@ export default function SingleChatScreen({
       ),
       headerStyle: {
         backgroundColor: '#ffffff',
-      
+
       },
     });
   }, [navigation, friend, lastSeenTime, profileImage, friendName]);

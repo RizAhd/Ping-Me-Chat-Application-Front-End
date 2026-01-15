@@ -2,7 +2,6 @@
 import "./global.css";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { NavigationContainer } from "@react-navigation/native";
-import SplashScreen from "./src/screens/SplashScreen";
 import SignUpScreen from "./src/screens/SignUpScreen";
 import SignInScreen from "./src/screens/SignInScreen";
 import HomeScreen from "./src/screens/HomeScreen";
@@ -18,13 +17,13 @@ import SingleChatScreen from "./src/screens/SingleChatScreen";
 import { WebSocketProvider } from "./src/socket/WebSocketProvider";
 import NewChatScreen from "./src/screens/NewChatScreen";
 import NewContactScreen from "./src/screens/NewContactScreen";
-import { useWebSocketPing } from "./src/socket/UseWebSocketPing";
 import { useContext } from "react";
 import { AuthContext, AuthProvider } from "./src/components/AuthProvider";
 import SignOutScreen from "./src/screens/SignOut";
+import SplashScreen from "./src/screens/SplashScreen"; // Add this back
 
 export type RootStack = {
-  SplashScreen: undefined;
+  SplashScreen: undefined; // Add this back
   SignUpScreen: undefined;
   ContactScreen: undefined;
   AvatarScreen: undefined;
@@ -49,24 +48,24 @@ function ChatApp() {
   const auth = useContext(AuthContext);
 
   return (
-    // WebSocketProvider uses auth.userId (0 when not signed in)
     <WebSocketProvider userId={auth ? Number(auth.userId) : 0}>
       <ThemeProvider>
         <UserRegistrationProvider>
           <NavigationContainer>
             <Stack.Navigator
-            
-              screenOptions={{
-                animation: "fade",
-              }}
+              initialRouteName="SplashScreen" // Keep this as initial route
+              screenOptions={{ animation: "fade" }}
             >
+              {/* Always show SplashScreen first */}
+              <Stack.Screen
+                name="SplashScreen"
+                component={SplashScreen}
+                options={{ headerShown: false }}
+              />
+              
               {auth?.isLoading ? (
-                // loading splash while auth is resolving
-                <Stack.Screen
-                  name="SplashScreen"
-                  component={SplashScreen}
-                  options={{ headerShown: false }}
-                />
+                // Show nothing while auth is loading (splash screen already shown)
+                null
               ) : auth?.userId === null ? (
                 // NOT signed in / onboarding flow
                 <Stack.Group>
@@ -94,7 +93,6 @@ function ChatApp() {
               ) : (
                 // Signed in — main app
                 <Stack.Group>
-                  {/* HomeScreen here is actually HomeTabs (tab navigator) */}
                   <Stack.Screen
                     name="HomeScreen"
                     component={HomeTabs}
