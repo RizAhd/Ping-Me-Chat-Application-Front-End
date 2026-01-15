@@ -139,33 +139,33 @@ export default function HomeScreen() {
               </Text>
             </View>
           </View>
-          
+
           <View>
             <View className={`flex-row gap-${isSmallScreen ? '3' : '5'}`}>
               {/* Camera Icon */}
-              <TouchableOpacity 
+              <TouchableOpacity
                 className={`p-${isSmallScreen ? '1.5' : '2'}`}
                 onPress={openCamera}
               >
-                <Ionicons 
-                  name="camera" 
-                  size={isSmallScreen ? 20 : 24} 
-                  color="#3b82f6" 
+                <Ionicons
+                  name="camera"
+                  size={isSmallScreen ? 20 : 24}
+                  color="#3b82f6"
                 />
               </TouchableOpacity>
-              
+
               {/* Menu Icon */}
-              <TouchableOpacity 
+              <TouchableOpacity
                 className={`p-${isSmallScreen ? '1.5' : '2'}`}
                 onPress={() => setModalVisible(true)}
               >
-                <Ionicons 
-                  name="ellipsis-vertical" 
-                  size={isSmallScreen ? 18 : 22} 
-                  color="#64748b" 
+                <Ionicons
+                  name="ellipsis-vertical"
+                  size={isSmallScreen ? 18 : 22}
+                  color="#64748b"
                 />
               </TouchableOpacity>
-              
+
               {/* Modal */}
               <Modal
                 animationType="fade"
@@ -226,11 +226,11 @@ export default function HomeScreen() {
   const filteredChats = [...chatList]
     .filter((chat) => {
       if (!chat) return false;
-      
-      const matchesSearch = 
+
+      const matchesSearch =
         chat.friendName?.toLowerCase().includes(search.toLowerCase()) ||
         chat.lastMessage?.toLowerCase().includes(search.toLowerCase());
-      
+
       if (activeTab === "unread") {
         return matchesSearch && chat.unreadCount > 0;
       }
@@ -307,7 +307,7 @@ export default function HomeScreen() {
             </View>
           )}
         </View>
-        
+
         <View className="flex-1 ml-4">
           <View className="flex-row justify-between items-center mb-1">
             <Text
@@ -321,7 +321,7 @@ export default function HomeScreen() {
               {formatChatTime(item.lastTimeStamp)}
             </Text>
           </View>
-          
+
           <View className="flex-row justify-between items-center">
             <Text
               className={`${isSmallScreen ? 'text-sm' : 'text-sm'} ${item.unreadCount > 0 ? 'font-semibold text-gray-900' : 'font-medium text-gray-500'} flex-1`}
@@ -352,15 +352,15 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-gray-50" edges={["right", "bottom", "left"]}>
-      <StatusBar 
-        barStyle="dark-content" 
+      <StatusBar
+        barStyle="dark-content"
         backgroundColor="#ffffff"
         translucent={false}
       />
-      
+
       {/* Loading Screen */}
       {showLoading && (
-        <Animated.View 
+        <Animated.View
           style={{ opacity: loadingOpacity }}
           className="absolute inset-0 bg-white z-50 justify-center items-center"
         >
@@ -371,25 +371,25 @@ export default function HomeScreen() {
                 <View className={`${isSmallScreen ? 'w-8 h-2' : 'w-10 h-3'} bg-white rounded-sm absolute ${isSmallScreen ? 'bottom-2 left-3' : 'bottom-3 left-4'}`} />
               </View>
             </View>
-            
+
             {/* App Name */}
             <Text className={`font-black text-blue-600 ${isSmallScreen ? 'text-3xl' : 'text-4xl'} mb-4`}>
               PingMe
             </Text>
-            
+
             {/* Progress Bar */}
             <View className={`${isSmallScreen ? 'w-48' : 'w-56'} h-1.5 bg-gray-200 rounded-full overflow-hidden`}>
-              <Animated.View 
-                style={{ 
+              <Animated.View
+                style={{
                   width: loadingProgress.interpolate({
                     inputRange: [0, 100],
                     outputRange: ['0%', '100%']
-                  }) 
+                  })
                 }}
                 className="h-full bg-blue-600 rounded-full"
               />
             </View>
-            
+
             {/* Loading Text */}
             <Text className="text-gray-500 text-sm mt-4">
               Loading your conversations...
@@ -402,8 +402,8 @@ export default function HomeScreen() {
       <Animated.View style={{ opacity: fadeAnim }} className="flex-1">
         {/* Search Bar */}
         <View className={`${isSmallScreen ? 'px-4 pt-3 pb-2' : 'px-5 pt-4 pb-3'}`}>
-          <Animated.View 
-            style={{ 
+          <Animated.View
+            style={{
               transform: [{ scale: searchContainerScale }],
               borderColor: searchBorderColor,
             }}
@@ -434,42 +434,70 @@ export default function HomeScreen() {
         <View className={`${isSmallScreen ? 'px-4 pb-2' : 'px-5 pb-3'}`}>
           <View className="bg-white rounded-2xl p-1 flex-row relative border border-gray-100 shadow-sm">
             {/* Animated Tab Indicator */}
-            <Animated.View 
-              style={{ 
+            <Animated.View
+              style={{
                 transform: [{ translateX: tabIndicatorPosition }],
               }}
               className="absolute bg-blue-600 rounded-xl m-1 shadow-lg shadow-blue-600/20"
-             // @ts-ignore
+              // @ts-ignore
               style={{
                 width: '50%',
                 height: isSmallScreen ? 36 : 44,
               }}
             />
-            
+
             {/* All Chats Tab */}
             <TouchableOpacity
               className="flex-1 rounded-xl items-center justify-center"
-              style={{ height: isSmallScreen ? 36 : 44 }}
+              style={{
+                backgroundColor: activeTab === "all" ? "#2563eb" : "#f1f5f9",
+                height: isSmallScreen ? 36 : 44
+              }}
               onPress={() => setActiveTab("all")}
             >
-              <Text className={`font-semibold ${isSmallScreen ? 'text-sm' : 'text-base'} ${activeTab === "all" ? "text-white" : "text-gray-500"}`}>
+              <Text style={{
+                fontSize: isSmallScreen ? 14 : 16,
+                fontWeight: '600',
+                color: activeTab === "all" ? "#ffffff" : "#1e293b"
+              }}>
                 All Chats
               </Text>
             </TouchableOpacity>
 
             {/* Unread Tab */}
             <TouchableOpacity
-              className="flex-1 rounded-xl items-center justify-center"
-              style={{ height: isSmallScreen ? 36 : 44 }}
+              className="flex-1 rounded-xl items-center justify-center ml-1.5"
+              style={{
+                backgroundColor: activeTab === "unread" ? "#2563eb" : "#f1f5f9",
+                height: isSmallScreen ? 36 : 44
+              }}
               onPress={() => setActiveTab("unread")}
             >
               <View className="flex-row items-center">
-                <Text className={`font-semibold ${isSmallScreen ? 'text-sm' : 'text-base'} ${activeTab === "unread" ? "text-white" : "text-gray-500"}`}>
+                <Text style={{
+                  fontSize: isSmallScreen ? 14 : 16,
+                  fontWeight: '600',
+                  color: activeTab === "unread" ? "#ffffff" : "#1e293b"
+                }}>
                   Unread
                 </Text>
+
                 {unreadCount > 0 && (
-                  <View className={`ml-1.5 ${activeTab === "unread" ? 'bg-white' : 'bg-red-500'} rounded-full min-w-${isSmallScreen ? '4' : '5'} h-${isSmallScreen ? '4' : '5'} justify-center items-center`}>
-                    <Text className={`${activeTab === "unread" ? 'text-blue-600' : 'text-white'} ${isSmallScreen ? 'text-xs' : 'text-xs'} font-black`}>
+                  <View style={{
+                    marginLeft: 6,
+                    backgroundColor: activeTab === "unread" ? "#ffffff" : "#ef4444",
+                    borderRadius: 999,
+                    minWidth: isSmallScreen ? 16 : 20,
+                    height: isSmallScreen ? 16 : 20,
+                    justifyContent: 'center',
+                    alignItems: 'center',
+                    paddingHorizontal: 4,
+                  }}>
+                    <Text style={{
+                      fontSize: isSmallScreen ? 10 : 12,
+                      fontWeight: '900',
+                      color: activeTab === "unread" ? "#2563eb" : "#ffffff"
+                    }}>
                       {unreadCount > 99 ? "99+" : unreadCount}
                     </Text>
                   </View>
@@ -491,18 +519,18 @@ export default function HomeScreen() {
           {filteredChats.length === 0 ? (
             <View className="flex-1 justify-center items-center px-6">
               <View className={`${isSmallScreen ? 'w-20 h-20' : 'w-24 h-24'} bg-blue-50 rounded-2xl justify-center items-center mb-6 shadow-sm`}>
-                <Ionicons 
-                  name={activeTab === "unread" ? "checkmark-done" : "chatbubble-outline"} 
-                  size={isSmallScreen ? 32 : 40} 
-                  color="#2563eb" 
+                <Ionicons
+                  name={activeTab === "unread" ? "checkmark-done" : "chatbubble-outline"}
+                  size={isSmallScreen ? 32 : 40}
+                  color="#2563eb"
                 />
               </View>
               <Text className={`font-bold ${isSmallScreen ? 'text-xl' : 'text-2xl'} text-gray-900 text-center mb-2`}>
                 {activeTab === "unread" ? "No Unread Messages" : "No Conversations"}
               </Text>
               <Text className={`font-normal ${isSmallScreen ? 'text-sm' : 'text-base'} text-gray-500 text-center leading-6`}>
-                {activeTab === "unread" 
-                  ? "You're all caught up! All messages have been read." 
+                {activeTab === "unread"
+                  ? "You're all caught up! All messages have been read."
                   : "Start a new conversation by tapping the + button below."
                 }
               </Text>

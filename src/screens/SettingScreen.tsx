@@ -1,8 +1,7 @@
-import { Text, TouchableOpacity, View, StatusBar, ScrollView } from "react-native";
+import { Text, TouchableOpacity, View, StatusBar } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ThemeOption, useTheme } from "../theme/ThemeProvider";
 import { useNavigation } from "@react-navigation/native";
-import { useLayoutEffect } from "react";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RootStack } from "../../App";
 import { Ionicons } from "@expo/vector-icons";
@@ -13,20 +12,6 @@ type SettingScreenProp = NativeStackNavigationProp<RootStack, "SettingScreen">;
 export default function SettingScreen() {
   const { preference, applied, setPreference } = useTheme();
   const navigation = useNavigation<SettingScreenProp>();
-
-  useLayoutEffect(() => {
-    navigation.setOptions({
-      title: "Settings",
-      headerStyle: {
-        backgroundColor: applied === "dark" ? "#1e293b" : "#ffffff",
-      },
-      headerTintColor: applied === "dark" ? "#ffffff" : "#1e293b",
-      headerTitleStyle: {
-        fontWeight: '700',
-        fontSize: 20,
-      },
-    });
-  }, [navigation, applied]);
 
   const getThemeIcon = (option: ThemeOption) => {
     switch (option) {
@@ -49,291 +34,288 @@ export default function SettingScreen() {
         return 'Always use dark mode';
       case 'system':
         return 'Follow system settings';
-      default:
-        return '';
     }
   };
 
-  // Dynamic styles based on theme
-  const dynamicStyles = {
-    container: {
-      flex: 1,
-      backgroundColor: applied === "dark" ? "#0f172a" : "#f8fafc",
-    },
-    content: {
-      flex: 1,
-      paddingHorizontal: 24,
-    },
-    headerIcon: {
-      width: 80,
-      height: 80,
-      backgroundColor: applied === "dark" ? "#3b82f6" : "#3b82f6",
-      borderRadius: 20,
-      alignItems: 'center' as const,
-      justifyContent: 'center' as const,
-      shadowColor: '#3b82f6',
-      shadowOffset: { width: 0, height: 12 },
-      shadowOpacity: 0.4,
-      shadowRadius: 20,
-      elevation: 10,
-      marginBottom: 16
-    },
-    headerTitle: {
-      fontSize: 24,
-      fontWeight: '700' as const,
-      color: applied === "dark" ? "#ffffff" : "#1e293b",
-      marginBottom: 8
-    },
-    headerSubtitle: {
-      fontSize: 16,
-      fontWeight: '500' as const,
-      color: applied === "dark" ? "#cbd5e1" : "#64748b",
-      textAlign: 'center' as const
-    },
-    card: {
-      backgroundColor: applied === "dark" ? "#1e293b" : "#ffffff",
-      borderRadius: 16,
-      padding: 20,
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: applied === "dark" ? 0.2 : 0.08,
-      shadowRadius: 12,
-      elevation: 4,
-      borderWidth: 1,
-      borderColor: applied === "dark" ? "#334155" : "#f1f5f9",
-    },
-    cardIcon: {
-      width: 44,
-      height: 44,
-      borderRadius: 12,
-      backgroundColor: applied === "dark" ? "#1e40af" : "#f0f9ff",
-      justifyContent: 'center' as const,
-      alignItems: 'center' as const,
-      marginRight: 16
-    },
-    cardTitle: {
-      fontSize: 18,
-      fontWeight: '700' as const,
-      color: applied === "dark" ? "#ffffff" : "#1e293b",
-      marginBottom: 4
-    },
-    cardSubtitle: {
-      fontSize: 14,
-      fontWeight: '500' as const,
-      color: applied === "dark" ? "#94a3b8" : "#64748b"
-    },
-    themeOption: (isSelected: boolean) => ({
-      flexDirection: 'row' as const,
-      alignItems: 'center' as const,
-      backgroundColor: isSelected 
-        ? (applied === "dark" ? "#1e40af" : "#f0f9ff") 
-        : (applied === "dark" ? "#334155" : "#f8fafc"),
-      borderRadius: 14,
-      padding: 16,
-      borderWidth: 2,
-      borderColor: isSelected ? '#3b82f6' : (applied === "dark" ? "#475569" : "#e2e8f0"),
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: isSelected ? 0.1 : 0.05,
-      shadowRadius: 8,
-      elevation: isSelected ? 4 : 2,
-    }),
-    themeIcon: (isSelected: boolean) => ({
-      width: 44,
-      height: 44,
-      borderRadius: 12,
-      backgroundColor: isSelected ? '#3b82f6' : (applied === "dark" ? "#475569" : "#e2e8f0"),
-      justifyContent: 'center' as const,
-      alignItems: 'center' as const,
-      marginRight: 16
-    }),
-    themeName: {
-      fontSize: 16,
-      fontWeight: '600' as const,
-      color: applied === "dark" ? "#ffffff" : "#1e293b",
-      marginBottom: 2
-    },
-    themeDescription: {
-      fontSize: 14,
-      fontWeight: '500' as const,
-      color: applied === "dark" ? "#94a3b8" : "#64748b"
-    },
-    settingItem: {
-      backgroundColor: applied === "dark" ? "#1e293b" : "#ffffff",
-      borderRadius: 16,
-      padding: 20,
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: applied === "dark" ? 0.2 : 0.08,
-      shadowRadius: 12,
-      elevation: 4,
-      borderWidth: 1,
-      borderColor: applied === "dark" ? "#334155" : "#f1f5f9",
-      flexDirection: 'row' as const,
-      alignItems: 'center' as const
-    },
-    appInfoText: {
-      fontSize: 14,
-      fontWeight: '500' as const,
-      color: applied === "dark" ? "#94a3b8" : "#64748b",
-      textAlign: 'center' as const
-    },
-    appVersionText: {
-      fontSize: 12,
-      fontWeight: '400' as const,
-      color: applied === "dark" ? "#64748b" : "#94a3b8",
-      textAlign: 'center' as const,
-      marginTop: 4
-    }
+  // Theme colors
+  const colors = {
+    background: applied === "dark" ? "#0f172a" : "#f8fafc",
+    card: applied === "dark" ? "#1e293b" : "#ffffff",
+    text: applied === "dark" ? "#ffffff" : "#1e293b",
+    subtext: applied === "dark" ? "#94a3b8" : "#64748b",
+    border: applied === "dark" ? "#334155" : "#e2e8f0",
+    primary: "#2563eb",
+    primaryLight: applied === "dark" ? "#1e40af" : "#dbeafe",
+    iconBg: applied === "dark" ? "#334155" : "#f1f5f9",
   };
 
   return (
-    <SafeAreaView style={dynamicStyles.container} edges={["right", "bottom", "left"]}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
       <StatusBar 
         barStyle={applied === "dark" ? "light-content" : "dark-content"}
         backgroundColor={applied === "dark" ? "#1e293b" : "#ffffff"}
-        translucent={false}
       />
       
-      <ScrollView 
-        contentContainerStyle={{ flexGrow: 1 }}
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={dynamicStyles.content}>
-
-          {/* Header Section */}
-          <View style={{ alignItems: 'center', marginTop: 32, marginBottom: 24 }}>
-            <View style={dynamicStyles.headerIcon}>
-              <Ionicons name="settings" size={32} color="white" />
-            </View>
-            <Text style={dynamicStyles.headerTitle}>
-              App Settings
+      {/* Header */}
+      <View style={{ padding: 20, paddingTop: 32 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 24 }}>
+          <TouchableOpacity 
+            style={{ padding: 8, marginRight: 16 }}
+            onPress={() => navigation.goBack()}
+          >
+            <Ionicons name="arrow-back" size={24} color={colors.primary} />
+          </TouchableOpacity>
+          
+          <View>
+            <Text style={{ 
+              fontSize: 28, 
+              fontWeight: '700', 
+              color: colors.text,
+              marginBottom: 4 
+            }}>
+              Settings
             </Text>
-            <Text style={dynamicStyles.headerSubtitle}>
-              Customize your app appearance and preferences
-            </Text>
-          </View>
-
-          {/* Theme Selection Card */}
-          <View style={[dynamicStyles.card, { marginBottom: 24 }]}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 20 }}>
-              <View style={dynamicStyles.cardIcon}>
-                <Ionicons name="color-palette" size={24} color="#3b82f6" />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={dynamicStyles.cardTitle}>
-                  App Theme
-                </Text>
-                <Text style={dynamicStyles.cardSubtitle}>
-                  Choose your preferred theme
-                </Text>
-              </View>
-            </View>
-
-            {/* Theme Options */}
-            <View style={{ gap: 12 }}>
-              {options.map((option) => (
-                <TouchableOpacity
-                  key={option}
-                  style={dynamicStyles.themeOption(preference === option)}
-                  onPress={() => setPreference(option)}
-                >
-                  <View style={dynamicStyles.themeIcon(preference === option)}>
-                    <Ionicons 
-                      name={getThemeIcon(option) as any} 
-                      size={20} 
-                      color={preference === option ? "white" : (applied === "dark" ? "#cbd5e1" : "#64748b")} 
-                    />
-                  </View>
-                  
-                  <View style={{ flex: 1 }}>
-                    <Text style={dynamicStyles.themeName}>
-                      {option.charAt(0).toUpperCase() + option.slice(1)} Mode
-                    </Text>
-                    <Text style={dynamicStyles.themeDescription}>
-                      {getThemeDescription(option)}
-                    </Text>
-                  </View>
-
-                  {/* Selection Indicator */}
-                  {preference === option && (
-                    <View style={{
-                      width: 24,
-                      height: 24,
-                      borderRadius: 12,
-                      backgroundColor: '#3b82f6',
-                      justifyContent: 'center',
-                      alignItems: 'center',
-                      borderWidth: 2,
-                      borderColor: applied === "dark" ? "#1e293b" : "#ffffff",
-                      shadowColor: '#3b82f6',
-                      shadowOffset: { width: 0, height: 2 },
-                      shadowOpacity: 0.3,
-                      shadowRadius: 4,
-                      elevation: 4
-                    }}>
-                      <Ionicons name="checkmark" size={16} color="white" />
-                    </View>
-                  )}
-                </TouchableOpacity>
-              ))}
-            </View>
-          </View>
-
-          {/* Additional Settings Sections */}
-          <View style={{ gap: 16 }}>
-
-            {/* Notifications Settings */}
-            <TouchableOpacity style={dynamicStyles.settingItem}>
-              <View style={dynamicStyles.cardIcon}>
-                <Ionicons name="notifications" size={24} color="#3b82f6" />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={dynamicStyles.themeName}>
-                  Notifications
-                </Text>
-                <Text style={dynamicStyles.themeDescription}>
-                  Manage your notification preferences
-                </Text>
-              </View>
-              <Ionicons name="chevron-forward" size={20} color={applied === "dark" ? "#475569" : "#cbd5e1"} />
-            </TouchableOpacity>
-
-            {/* Privacy Settings */}
-            <TouchableOpacity style={dynamicStyles.settingItem}>
-              <View style={[dynamicStyles.cardIcon, { backgroundColor: applied === "dark" ? "#7f1d1d" : "#fef2f2" }]}>
-                <Ionicons name="shield-checkmark" size={24} color="#ef4444" />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={dynamicStyles.themeName}>
-                  Privacy & Security
-                </Text>
-                <Text style={dynamicStyles.themeDescription}>
-                  Control your privacy settings
-                </Text>
-              </View>
-              <Ionicons name="chevron-forward" size={20} color={applied === "dark" ? "#475569" : "#cbd5e1"} />
-            </TouchableOpacity>
-
-          </View>
-
-          {/* App Info */}
-          <View style={{ 
-            alignItems: 'center', 
-            marginTop: 32, 
-            marginBottom: 24,
-            padding: 20
-          }}>
-            <Text style={dynamicStyles.appInfoText}>
-              ChatApp v1.0.0
-            </Text>
-            <Text style={dynamicStyles.appVersionText}>
-              Built with ❤️ for better conversations
+            <Text style={{ 
+              fontSize: 14, 
+              color: colors.subtext 
+            }}>
+              Customize your app
             </Text>
           </View>
-
         </View>
-      </ScrollView>
+      </View>
+
+      {/* Theme Section */}
+      <View style={{ paddingHorizontal: 20, marginBottom: 32 }}>
+        <Text style={{ 
+          fontSize: 16, 
+          fontWeight: '600', 
+          color: colors.text,
+          marginBottom: 16 
+        }}>
+          Theme
+        </Text>
+        
+        <View style={{ gap: 12 }}>
+          {options.map((option) => (
+            <TouchableOpacity
+              key={option}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                backgroundColor: colors.card,
+                borderRadius: 12,
+                padding: 16,
+                borderWidth: preference === option ? 2 : 1,
+                borderColor: preference === option ? colors.primary : colors.border,
+              }}
+              onPress={() => setPreference(option)}
+            >
+              <View style={{
+                width: 40,
+                height: 40,
+                borderRadius: 8,
+                backgroundColor: preference === option ? colors.primary : colors.iconBg,
+                justifyContent: 'center',
+                alignItems: 'center',
+                marginRight: 12,
+              }}>
+                <Ionicons 
+                  name={getThemeIcon(option) as any} 
+                  size={20} 
+                  color={preference === option ? "#ffffff" : colors.subtext} 
+                />
+              </View>
+              
+              <View style={{ flex: 1 }}>
+                <Text style={{ 
+                  fontSize: 16, 
+                  fontWeight: '600', 
+                  color: colors.text,
+                  marginBottom: 2 
+                }}>
+                  {option.charAt(0).toUpperCase() + option.slice(1)} Mode
+                </Text>
+                <Text style={{ 
+                  fontSize: 14, 
+                  color: colors.subtext 
+                }}>
+                  {getThemeDescription(option)}
+                </Text>
+              </View>
+
+              {preference === option && (
+                <Ionicons name="checkmark-circle" size={24} color={colors.primary} />
+              )}
+            </TouchableOpacity>
+          ))}
+        </View>
+      </View>
+
+      {/* Other Settings */}
+      <View style={{ paddingHorizontal: 20 }}>
+        <Text style={{ 
+          fontSize: 16, 
+          fontWeight: '600', 
+          color: colors.text,
+          marginBottom: 16 
+        }}>
+          Preferences
+        </Text>
+
+        <View style={{ gap: 12 }}>
+          {/* Notifications */}
+          <TouchableOpacity style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            backgroundColor: colors.card,
+            borderRadius: 12,
+            padding: 16,
+            borderWidth: 1,
+            borderColor: colors.border,
+          }}>
+            <View style={{
+              width: 40,
+              height: 40,
+              borderRadius: 8,
+              backgroundColor: colors.iconBg,
+              justifyContent: 'center',
+              alignItems: 'center',
+              marginRight: 12,
+            }}>
+              <Ionicons name="notifications" size={20} color={colors.primary} />
+            </View>
+            
+            <View style={{ flex: 1 }}>
+              <Text style={{ 
+                fontSize: 16, 
+                fontWeight: '600', 
+                color: colors.text 
+              }}>
+                Notifications
+              </Text>
+              <Text style={{ 
+                fontSize: 14, 
+                color: colors.subtext 
+              }}>
+                Manage notification preferences
+              </Text>
+            </View>
+            
+            <Ionicons name="chevron-forward" size={20} color={colors.subtext} />
+          </TouchableOpacity>
+
+          {/* Privacy */}
+          <TouchableOpacity style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            backgroundColor: colors.card,
+            borderRadius: 12,
+            padding: 16,
+            borderWidth: 1,
+            borderColor: colors.border,
+          }}>
+            <View style={{
+              width: 40,
+              height: 40,
+              borderRadius: 8,
+              backgroundColor: colors.iconBg,
+              justifyContent: 'center',
+              alignItems: 'center',
+              marginRight: 12,
+            }}>
+              <Ionicons name="shield-checkmark" size={20} color={colors.primary} />
+            </View>
+            
+            <View style={{ flex: 1 }}>
+              <Text style={{ 
+                fontSize: 16, 
+                fontWeight: '600', 
+                color: colors.text 
+              }}>
+                Privacy & Security
+              </Text>
+              <Text style={{ 
+                fontSize: 14, 
+                color: colors.subtext 
+              }}>
+                Control your privacy settings
+              </Text>
+            </View>
+            
+            <Ionicons name="chevron-forward" size={20} color={colors.subtext} />
+          </TouchableOpacity>
+
+          {/* Sign Out */}
+          <TouchableOpacity 
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              backgroundColor: colors.card,
+              borderRadius: 12,
+              padding: 16,
+              borderWidth: 1,
+              borderColor: colors.border,
+            }}
+            onPress={() => navigation.navigate("SignOutScreen")}
+          >
+            <View style={{
+              width: 40,
+              height: 40,
+              borderRadius: 8,
+              backgroundColor: '#fef2f2',
+              justifyContent: 'center',
+              alignItems: 'center',
+              marginRight: 12,
+            }}>
+              <Ionicons name="log-out" size={20} color="#ef4444" />
+            </View>
+            
+            <View style={{ flex: 1 }}>
+              <Text style={{ 
+                fontSize: 16, 
+                fontWeight: '600', 
+                color: "#ef4444" 
+              }}>
+                Sign Out
+              </Text>
+              <Text style={{ 
+                fontSize: 14, 
+                color: colors.subtext 
+              }}>
+                Sign out of your account
+              </Text>
+            </View>
+            
+            <Ionicons name="chevron-forward" size={20} color="#ef4444" />
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      {/* App Info */}
+      <View style={{ 
+        flex: 1, 
+        justifyContent: 'flex-end', 
+        padding: 20,
+        paddingBottom: 32 
+      }}>
+        <Text style={{ 
+          fontSize: 14, 
+          color: colors.subtext,
+          textAlign: 'center',
+          marginBottom: 4 
+        }}>
+          PingMe v1.0.0
+        </Text>
+        <Text style={{ 
+          fontSize: 12, 
+          color: colors.subtext,
+          textAlign: 'center',
+          opacity: 0.7 
+        }}>
+          Made with ❤️ for better conversations
+        </Text>
+      </View>
     </SafeAreaView>
   );
 }

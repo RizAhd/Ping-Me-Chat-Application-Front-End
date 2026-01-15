@@ -1,5 +1,5 @@
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { useLayoutEffect, useState } from "react";
+import { useState } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { RootStack } from "../../App";
 import { useNavigation } from "@react-navigation/native";
@@ -11,7 +11,6 @@ import {
   TextInput,
   TouchableOpacity,
   View,
-  StyleSheet,
 } from "react-native";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import { User } from "../socket/chat";
@@ -24,391 +23,319 @@ export default function NewChatScreen() {
   const [search, setSearch] = useState("");
   const users = useUserList();
 
-  useLayoutEffect(() => {
-    navigation.setOptions({
-      title: "",
-      headerLeft: () => (
-        <View style={styles.headerLeft}>
-          <TouchableOpacity
-            style={styles.backButton}
-            onPress={() => {
-              navigation.goBack();
-            }}
-          >
-            <Ionicons name="arrow-back" size={24} color="#3b82f6" />
-          </TouchableOpacity>
-          <View style={styles.headerTitleContainer}>
-            <Text style={styles.headerTitle}>New Chat</Text>
-            <Text style={styles.headerSubtitle}>
-              {users.length} contacts
-            </Text>
-          </View>
-        </View>
-      ),
-      headerRight: () => (
-        <TouchableOpacity style={styles.headerRightButton}>
-          <Ionicons name="ellipsis-vertical" size={20} color="#64748b" />
-        </TouchableOpacity>
-      ),
-      headerStyle: {
-      
-      },
-    });
-  }, [navigation, users]);
+  const filteredUsers = users
+    .filter(user => 
+      user.firstName.toLowerCase().includes(search.toLowerCase()) ||
+      user.lastName.toLowerCase().includes(search.toLowerCase()) ||
+      user.contactNo.includes(search)
+    )
+    .sort((a, b) => a.firstName.localeCompare(b.firstName));
 
-  const renderItem = ({ item }: { item: User }) => (
+  const navigateToChat = (item: User) => {
+    navigation.replace("SingleChatScreen", {
+      chatId: item.id,
+      friendName: `${item.firstName} ${item.lastName}`,
+      lastSeenTime: item.updatedAt,
+      profileImage: item.profileImage || 
+        `https://ui-avatars.com/api/?name=${item.firstName}+${item.lastName}&background=0ea5e9&color=ffffff&bold=true`,
+    });
+  };
+
+  const renderContactItem = ({ item }: { item: User }) => (
     <TouchableOpacity
       style={styles.contactItem}
-      onPress={() => {
-        navigation.replace("SingleChatScreen", {
-          chatId: item.id,
-          friendName: `${item.firstName} ${item.lastName}`,
-          lastSeenTime: item.updatedAt,
-          profileImage: item.profileImage
-            ? item.profileImage
-            : `https://ui-avatars.com/api/?name=${item.firstName}+${item.lastName}&background=0ea5e9&color=ffffff&bold=true`,
-        });
-      }}
+      onPress={() => navigateToChat(item)}
     >
       <View style={styles.avatarContainer}>
-        <View style={styles.avatarWrapper}>
-          {item.profileImage ? (
-            <Image
-              source={{ uri: item.profileImage }}
-              style={styles.avatarImage}
-            />
-          ) : (
-            <Image
-              source={{
-                uri: `https://ui-avatars.com/api/?name=${item.firstName}+${item.lastName}&background=0ea5e9&color=ffffff&bold=true`,
-              }}
-              style={styles.avatarImage}
-            />
-          )}
-        </View>
-        {item.status === "ACTIVE" && (
-          <View style={styles.onlineIndicator} />
-        )}
+        <Image
+          source={{ 
+            uri: item.profileImage || 
+              `https://ui-avatars.com/api/?name=${item.firstName}+${item.lastName}&background=0ea5e9&color=ffffff&bold=true`
+          }}
+          style={styles.avatar}
+        />
+        {item.status === "ACTIVE" && <View style={styles.onlineDot} />}
       </View>
       
-      <View style={styles.contactInfo}>
+      <View style={styles.contactDetails}>
         <Text style={styles.contactName}>
           {item.firstName} {item.lastName}
         </Text>
         <Text style={styles.contactStatus}>
-          {item.status === "ACTIVE" 
-            ? "Online • Message now" 
-            : "Hey there! I'm using ChatApp"
-          }
+          {item.status === "ACTIVE" ? "Online" : "Offline"}
         </Text>
       </View>
       
-      <Ionicons name="chevron-forward" size={20} color="#cbd5e1" />
+      <Ionicons name="chevron-forward" size={20} color="#d1d5db" />
     </TouchableOpacity>
   );
 
-  const filteredUsers = [...users]
-    .filter((user) => {
-      return (
-        user.firstName.toLowerCase().includes(search.toLowerCase()) ||
-        user.lastName.toLowerCase().includes(search.toLowerCase()) ||
-        user.contactNo.includes(search)
-      );
-    })
-    .sort((a, b) => a.firstName.localeCompare(b.firstName));
+  const renderEmptyState = () => (
+    <View style={styles.emptyContainer}>
+      <View style={styles.emptyIcon}>
+        <Ionicons name="people-outline" size={40} color="#3b82f6" />
+      </View>
+      <Text style={styles.emptyTitle}>
+        {search ? "No contacts found" : "No contacts"}
+      </Text>
+      <Text style={styles.emptyText}>
+        {search 
+          ? "Try a different search" 
+          : "Add contacts to start chatting"
+        }
+      </Text>
+    </View>
+  );
 
   return (
-    <SafeAreaView style={styles.container} edges={["right", "bottom", "left"]}>
-      <StatusBar 
-        barStyle="dark-content" 
-        backgroundColor="#ffffff"
-        translucent={false}
-      />
+    <SafeAreaView style={styles.container}>
+      <StatusBar barStyle="dark-content" backgroundColor="#ffffff" />
       
-      <View style={styles.content}>
-        {/* Search Bar */}
-        <View style={styles.searchContainer}>
-          <View style={styles.searchBar}>
-            <Ionicons name="search" size={20} color="#64748b" />
-            <TextInput
-              style={styles.searchInput}
-              placeholder="Search contacts..."
-              placeholderTextColor="#9ca3af"
-              value={search}
-              onChangeText={(text) => setSearch(text)}
-            />
-            {search.length > 0 && (
-              <TouchableOpacity onPress={() => setSearch("")}>
-                <Ionicons name="close-circle" size={20} color="#9ca3af" />
-              </TouchableOpacity>
-            )}
-          </View>
-        </View>
-
-        {/* New Contact Button */}
-        <View style={styles.newContactContainer}>
-          <TouchableOpacity
-            style={styles.newContactButton}
-            onPress={() => navigation.navigate("NewContactScreen" as never)}
-          >
-            <View style={styles.newContactIcon}>
-              <Feather name="user-plus" size={24} color="white" />
-            </View>
-            <View style={styles.newContactTextContainer}>
-              <Text style={styles.newContactTitle}>New Contact</Text>
-              <Text style={styles.newContactSubtitle}>
-                Add a new contact to start chatting
-              </Text>
-            </View>
-            <Ionicons name="chevron-forward" size={20} color="#cbd5e1" />
-          </TouchableOpacity>
-        </View>
-
-        {/* Contacts List */}
-        <View style={styles.listContainer}>
-          <FlatList
-            data={filteredUsers}
-            renderItem={renderItem}
-            keyExtractor={(item) => item.id.toString()}
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.listContent}
-            ListHeaderComponent={
-              filteredUsers.length > 0 ? (
-                <View style={styles.listHeader}>
-                  <Text style={styles.listHeaderText}>
-                    Contacts ({filteredUsers.length})
-                  </Text>
-                </View>
-              ) : null
-            }
-            ListEmptyComponent={
-              <View style={styles.emptyState}>
-                <View style={styles.emptyIcon}>
-                  <Ionicons name="people-outline" size={40} color="#3b82f6" />
-                </View>
-                <Text style={styles.emptyTitle}>
-                  {search ? "No contacts found" : "No contacts available"}
-                </Text>
-                <Text style={styles.emptySubtitle}>
-                  {search 
-                    ? "Try searching with a different name or number" 
-                    : "Add new contacts to start chatting"
-                  }
-                </Text>
-              </View>
-            }
-          />
+      {/* Header */}
+      <View style={styles.header}>
+        <TouchableOpacity 
+          style={styles.backButton}
+          onPress={() => navigation.goBack()}
+        >
+          <Ionicons name="arrow-back" size={24} color="#2563eb" />
+        </TouchableOpacity>
+        
+        <View style={styles.headerTitle}>
+          <Text style={styles.headerTitleText}>New Chat</Text>
+          <Text style={styles.headerSubtitle}>
+            {users.length} contact{users.length !== 1 ? 's' : ''}
+          </Text>
         </View>
       </View>
+
+      {/* Search */}
+      <View style={styles.searchContainer}>
+        <View style={styles.searchBox}>
+          <Ionicons name="search" size={20} color="#6b7280" />
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Search contacts..."
+            placeholderTextColor="#9ca3af"
+            value={search}
+            onChangeText={setSearch}
+          />
+          {search.length > 0 && (
+            <TouchableOpacity onPress={() => setSearch("")}>
+              <Ionicons name="close-circle" size={20} color="#9ca3af" />
+            </TouchableOpacity>
+          )}
+        </View>
+      </View>
+
+      {/* New Contact Button */}
+      <TouchableOpacity
+        style={styles.newContactButton}
+        onPress={() => navigation.navigate("NewContactScreen")}
+      >
+        <View style={styles.newContactIcon}>
+          <Feather name="user-plus" size={24} color="white" />
+        </View>
+        <View style={styles.newContactText}>
+          <Text style={styles.newContactTitle}>New Contact</Text>
+          <Text style={styles.newContactSubtitle}>Add someone new</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={20} color="#d1d5db" />
+      </TouchableOpacity>
+
+      {/* Contacts List */}
+      <FlatList
+        data={filteredUsers}
+        renderItem={renderContactItem}
+        keyExtractor={(item) => item.id.toString()}
+        // @ts-ignore
+        ListHeaderComponent={
+          filteredUsers.length > 0 && (
+            <View style={styles.listHeader}>
+              <Text style={styles.listHeaderText}>
+                Contacts ({filteredUsers.length})
+              </Text>
+            </View>
+          )
+        }
+        ListEmptyComponent={renderEmptyState}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.listContent}
+      />
     </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = {
   container: {
     flex: 1,
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#f9fafb',
   },
-  content: {
-    flex: 1,
-  },
-  // Header Styles
-  headerLeft: {
+  // Header
+  header: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginLeft: 8,
-    gap: 16,
+    padding: 16,
+    backgroundColor: '#ffffff',
+    borderBottomWidth: 1,
+    borderBottomColor: '#f3f4f6',
+    
+    
   },
   backButton: {
-    justifyContent: 'center',
-    alignItems: 'center',
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#f1f5f9',
-  },
-  headerTitleContainer: {
-    flexDirection: 'column',
+    padding: 8,
   },
   headerTitle: {
+    marginLeft: 12,
+  },
+  headerTitleText: {
     fontSize: 20,
-    fontWeight: 'bold',
-    color: '#1e293b',
+    fontWeight: '700',
+    color: '#111827',
   },
   headerSubtitle: {
     fontSize: 14,
-    fontWeight: '500',
-    color: '#64748b',
+    color: '#6b7280',
+    marginTop: 2,
   },
-  headerRightButton: {
-    marginRight: 16,
-  },
-  // Search Styles
+  // Search
   searchContainer: {
-    paddingHorizontal: 20,
-    paddingTop: 16,
-    paddingBottom: 12,
+    padding: 16,
   },
-  searchBar: {
+  searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'white',
+    backgroundColor: '#ffffff',
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#e5e7eb',
     paddingHorizontal: 16,
-    height: 56,
+    height: 48,
   },
   searchInput: {
     flex: 1,
-    fontSize: 16,
-    fontWeight: '500',
-    color: '#1e293b',
     marginLeft: 12,
+    fontSize: 16,
+    color: '#374151',
   },
-  // New Contact Styles
-  newContactContainer: {
-    paddingHorizontal: 20,
-    paddingBottom: 12,
-  },
+  // New Contact Button
   newContactButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'white',
-    borderRadius: 12,
+    backgroundColor: '#ffffff',
+    marginHorizontal: 16,
+    marginBottom: 16,
     padding: 16,
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#e5e7eb',
   },
   newContactIcon: {
     width: 48,
     height: 48,
-    backgroundColor: '#3b82f6',
+    backgroundColor: '#2563eb',
     borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 16,
   },
-  newContactTextContainer: {
+  newContactText: {
     flex: 1,
   },
   newContactTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#1e293b',
-    marginBottom: 2,
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#111827',
   },
   newContactSubtitle: {
     fontSize: 14,
-    fontWeight: '500',
-    color: '#64748b',
+    color: '#6b7280',
+    marginTop: 2,
   },
-  // List Styles
-  listContainer: {
-    flex: 1,
-  },
+  // List
   listContent: {
     paddingBottom: 20,
   },
   listHeader: {
-    paddingHorizontal: 20,
-    paddingVertical: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    backgroundColor: '#f9fafb',
   },
   listHeaderText: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    color: '#64748b',
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#6b7280',
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
-  // Contact Item Styles
+  // Contact Item
   contactItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 16,
-    paddingHorizontal: 20,
-    backgroundColor: 'white',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: '#ffffff',
     borderBottomWidth: 1,
-    borderBottomColor: '#f1f5f9',
+    borderBottomColor: '#f3f4f6',
   },
   avatarContainer: {
     position: 'relative',
   },
-  avatarWrapper: {
-    width: 56,
-    height: 56,
-    borderRadius: 16,
-    backgroundColor: '#dbeafe',
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 2,
-    borderColor: '#ffffff',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 3,
-    elevation: 2,
+  avatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 12,
   },
-  avatarImage: {
-    width: 52,
-    height: 52,
-    borderRadius: 14,
-  },
-  onlineIndicator: {
+  onlineDot: {
     position: 'absolute',
-    bottom: -2,
-    right: -2,
-    width: 16,
-    height: 16,
-    backgroundColor: '#22c55e',
-    borderRadius: 8,
+    bottom: 0,
+    right: 0,
+    width: 12,
+    height: 12,
+    backgroundColor: '#10b981',
+    borderRadius: 6,
     borderWidth: 2,
     borderColor: '#ffffff',
   },
-  contactInfo: {
+  contactDetails: {
     flex: 1,
-    marginLeft: 16,
+    marginLeft: 12,
   },
   contactName: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#1e293b',
-    marginBottom: 2,
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#111827',
   },
   contactStatus: {
     fontSize: 14,
-    fontWeight: '500',
-    color: '#64748b',
+    color: '#6b7280',
+    marginTop: 2,
   },
-  // Empty State Styles
-  emptyState: {
-    flex: 1,
-    justifyContent: 'center',
+  // Empty State
+  emptyContainer: {
     alignItems: 'center',
-    paddingHorizontal: 40,
-    marginTop: 80,
+    marginTop: 40,
+    paddingHorizontal: 32,
   },
   emptyIcon: {
-    width: 96,
-    height: 96,
+    width: 80,
+    height: 80,
+    borderRadius: 20,
     backgroundColor: '#dbeafe',
-    borderRadius: 24,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 24,
+    marginBottom: 16,
   },
   emptyTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#1e293b',
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#111827',
     textAlign: 'center',
     marginBottom: 8,
   },
-  emptySubtitle: {
-    fontSize: 16,
-    fontWeight: '500',
-    color: '#64748b',
+  emptyText: {
+    fontSize: 14,
+    color: '#6b7280',
     textAlign: 'center',
-    lineHeight: 24,
+    lineHeight: 20,
   },
-});
+} as const;
